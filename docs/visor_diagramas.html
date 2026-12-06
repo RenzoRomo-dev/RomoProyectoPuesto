@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor Interactivo de Diagramas E-R y UML — Proyecto Puesto (IES N° 9-024 Lavalle)</title>
+    <style>
+        :root {
+            --bg-app: #eef1f5;
+            --bg-card: #ffffff;
+            --bg-canvas: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --primary: #2b343d;
+            --sage: #3a6351;
+            --steel: #4e5d6c;
+            --bronze: #8a653b;
+            --terracotta: #884444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            background: var(--primary);
+            color: #f8fafc;
+            padding: 14px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.2px; }
+        header .sub { font-size: 0.82rem; color: #cbd5e1; margin-top: 2px; }
+        .badge-ies {
+            background: var(--sage);
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Navegación por pestañas */
+        .tabs-bar {
+            background: #dce2e9;
+            padding: 8px 24px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+        .tab-btn {
+            border: 1px solid transparent;
+            border-bottom: none;
+            background: #cfd7e0;
+            color: #334155;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn:hover { background: #e2e8f0; }
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--sage);
+            border-color: var(--border);
+            box-shadow: 0 -2px 0 var(--sage) inset;
+        }
+
+        /* Contenedor principal */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 16px;
+            padding: 16px 24px;
+            max-width: 1800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        @media (max-width: 1100px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        /* Lienzo de diagrama con Zoom y Pan */
+        .canvas-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            min-height: 680px;
+        }
+        .canvas-toolbar {
+            padding: 10px 16px;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .canvas-toolbar .title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--primary);
+        }
+        .toolbar-actions { display: flex; gap: 6px; align-items: center; }
+        .btn-tool {
+            background: #fff;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-tool:hover { background: #e2e8f0; }
+        .btn-tool.primary {
+            background: var(--sage);
+            color: #fff;
+            border-color: var(--sage);
+        }
+        .btn-tool.primary:hover { background: #2e5041; }
+
+        .svg-viewport {
+            flex: 1;
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+            user-select: none;
+        }
+        .svg-viewport:active { cursor: grabbing; }
+        .svg-stage {
+            width: 100%;
+            height: 100%;
+            transform-origin: 0 0;
+        }
+
+        /* Panel lateral explicativo */
+        .side-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            max-height: 760px;
+            overflow-y: auto;
+        }
+        .side-panel h3 {
+            font-size: 1rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--sage);
+            padding-bottom: 6px;
+        }
+        .info-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--sage);
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.87rem;
+            line-height: 1.5;
+        }
+        .info-box h4 { color: var(--sage); margin-bottom: 4px; font-size: 0.92rem; }
+        .legend-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; }
+        .legend-item { display: flex; align-items: center; gap: 8px; }
+        .pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .pill-pk { background: #b45309; }
+        .pill-fk { background: #1d4ed8; }
+        .pill-uk { background: #047857; }
+
+        /* Nodos interactivos dentro del SVG */
+        .interactive-node { cursor: pointer; transition: filter 0.15s; }
+        .interactive-node:hover { filter: drop-shadow(0 4px 10px rgba(58,99,81,0.35)); }
+        .interactive-node.selected rect.box-frame { stroke: #d97706 !important; stroke-width: 3px !important; }
+
+        /* Vista de requerimientos y código */
+        .doc-container {
+            padding: 24px;
+            overflow-y: auto;
+            max-height: 680px;
+        }
+        .doc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+        @media (max-width: 900px) { .doc-grid { grid-template-columns: 1fr; } }
+        .req-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            background: #f8fafc;
+        }
+        .req-card h4 { color: var(--primary); margin-bottom: 10px; font-size: 1rem; }
+        .req-card ul { padding-left: 18px; font-size: 0.88rem; line-height: 1.6; }
+        pre.code-block {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 8px;
+            font-family: Consolas, monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            max-height: 300px;
+            margin-top: 8px;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>Visor Interactivo de Arquitectura: Diagrama E-R y Diagramas UML</h1>
+        <div class="sub">Proyecto Final: Sistema de Administración de Puesto — Web (PHP 8 POO + MVC + Bootstrap) &amp; Escritorio (Java Swing POO + MVC + SQLite)</div>
+    </div>
+    <div class="badge-ies">IES N° 9-024 de Lavalle · Práctica Profesionalizante II</div>
+</header>
+
+<div class="tabs-bar">
+    <button class="tab-btn active" onclick="cambiarTab('er')">1. Diagrama E-R (Base de Datos)</button>
+    <button class="tab-btn" onclick="cambiarTab('clases')">2. Diagrama de Clases UML (POO + MVC)</button>
+    <button class="tab-btn" onclick="cambiarTab('casos')">3. Casos de Uso UML (Roles)</button>
+    <button class="tab-btn" onclick="cambiarTab('secuencia')">4. Secuencia UML (Lote y Sync)</button>
+    <button class="tab-btn" onclick="cambiarTab('archivos')">5. Requerimientos (RF/RNF) y Archivos (.dot / .dbml / .puml)</button>
+</div>
+
+<div class="workspace">
+    <!-- LIENZO PRINCIPAL -->
+    <div class="canvas-card">
+        <div class="canvas-toolbar" id="barraHerramientas">
+            <span class="title" id="tituloLienzo">1. Diagrama Entidad-Relación (7 Tablas, PK, FK, UK y Cardinalidades)</span>
+            <div class="toolbar-actions">
+                <button class="btn-tool" onclick="zoom(1.18)" title="Acercar">＋ Zoom</button>
+                <button class="btn-tool" onclick="zoom(0.85)" title="Alejar">－ Zoom</button>
+                <button class="btn-tool" onclick="resetVista()" title="Centrar diagrama">Centrar Vista</button>
+                <button class="btn-tool primary" onclick="descargarSvgActual()">Descargar SVG</button>
+            </div>
+        </div>
+
+        <!-- Viewport interactivo para los 4 diagramas visuales -->
+        <div class="svg-viewport" id="viewport">
+            <div class="svg-stage" id="stage">
+
+                <!-- =========================================================
+                     DIAGRAMA 1: ENTIDAD - RELACIÓN (E-R)
+                     ========================================================= -->
+                <svg id="svg-er" viewBox="0 0 1320 900" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+                    <defs>
+                        <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+                        </filter>
+                    </defs>
+
+                    <!-- LÍNEAS DE RELACIÓN Y CARDINALIDADES -->
+                    <!-- 1. Autorrelación USUARIOS -> USUARIOS (1 : 0..N) -->
+                    <path d="M 190 95 L 190 42 L 320 42 L 320 95" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5,3"/>
+                    <rect x="202" y="24" width="110" height="22" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                    <text x="257" y="39" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">1 : 0..N (aprueba)</text>
+
+                    <!-- 2. ESPECIES (1) -> ANIMALES (0..N) -->
+                    <path d="M 380 560 L 450 560 L 450 280 L 510 280" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                    <!-- Símbolo 1 en ESPECIES -->
+                    <line x1="392" y1="550" x2="392" y2="570" stroke="#3a6351" stroke-width="2.5"/>
+                    <!-- Pata de gallo en ANIMALES -->
+                    <circle cx="493" cy="280" r="5" fill="#fff" stroke="#3a6351" stroke-width="2"/>
+                    <path d="M 498 280 L 510 271 M 498 280 L 510 280 M 498 280 L 510 289" stroke="#3a6351" stroke-width="2.2"/>
+                    <rect x="405" y="405" width="90" height="22" rx="4" fill="#dcfce7" stroke="#3a6351"/>
+                    <text x="450" y="420" font-size="11" font-weight="bold" fill="#14532d" text-anchor="middle">1 : 0..N</text>
+
+                    <!-- 3. USUARIOS (1) -> ANIMALES (0..N) -->
+                    <path d="M 390 200 L 510 200" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                    <line x1="402" y1="190" x2="402" y2="210" stroke="#3a6351" stroke-width="2.5"/>
+                    <circle cx="493" cy="200" r="5" fill="#fff" stroke="#3a6351" stroke-width="2"/>
+                    <path d="M 498 200 L 510 191 M 498 200 L 510 200 M 498 200 L 510 209" stroke="#3a6351" stroke-width="2.2"/>
+                    <rect x="415" y="170" width="72" height="22" rx="4" fill="#dcfce7" stroke="#3a6351"/>
+                    <text x="451" y="185" font-size="11" font-weight="bold" fill="#14532d" text-anchor="middle">1 : 0..N</text>
+
+                    <!-- 4. ANIMALES (1) -> VACUNACIONES (0..N) -->
+                    <path d="M 830 170 L 945 170" fill="none" stroke="#4e5d6c" stroke-width="2.5"/>
+                    <line x1="842" y1="160" x2="842" y2="180" stroke="#4e5d6c" stroke-width="2.5"/>
+                    <circle cx="928" cy="170" r="5" fill="#fff" stroke="#4e5d6c" stroke-width="2"/>
+                    <path d="M 933 170 L 945 161 M 933 170 L 945 170 M 933 170 L 945 179" stroke="#4e5d6c" stroke-width="2.2"/>
+                    <rect x="853" y="140" width="72" height="22" rx="4" fill="#e2e8f0" stroke="#4e5d6c"/>
+                    <text x="889" y="155" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">1 : 0..N</text>
+
+                    <!-- 5. USUARIOS (1) -> VACUNACIONES (0..N) (Veterinario) -->
+                    <path d="M 390 120 L 450 120 L 450 65 L 1110 65 L 1110 95" fill="none" stroke="#4e5d6c" stroke-width="2" stroke-dasharray="6,3"/>
+                    <rect x="680" y="48" width="180" height="22" rx="4" fill="#e2e8f0" stroke="#4e5d6c"/>
+                    <text x="770" y="63" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">1 : 0..N (aplica Veterinario)</text>
+
+                    <!-- 6. USUARIOS (1) -> VENTAS (0..N) -->
+                    <path d="M 390 310 L 430 310 L 430 620 L 510 620" fill="none" stroke="#8a653b" stroke-width="2.5"/>
+                    <line x1="402" y1="300" x2="402" y2="320" stroke="#8a653b" stroke-width="2.5"/>
+                    <circle cx="493" cy="620" r="5" fill="#fff" stroke="#8a653b" stroke-width="2"/>
+                    <path d="M 498 620 L 510 611 M 498 620 L 510 620 M 498 620 L 510 629" stroke="#8a653b" stroke-width="2.2"/>
+                    <rect x="438" y="588" width="65" height="22" rx="4" fill="#fef3c7" stroke="#8a653b"/>
+                    <text x="470" y="603" font-size="11" font-weight="bold" fill="#78350f" text-anchor="middle">1 : 0..N</text>
+
+                    <!-- 7. VENTAS (1) -> DETALLE_VENTAS (1..N) -->
+                    <path d="M 830 580 L 945 580" fill="none" stroke="#8a653b" stroke-width="2.5"/>
+                    <line x1="842" y1="570" x2="842" y2="590" stroke="#8a653b" stroke-width="2.5"/>
+                    <!-- Pata de gallo con barra (1..N obligatorio al menos 1 renglón) -->
+                    <line x1="930" y1="570" x2="930" y2="590" stroke="#8a653b" stroke-width="2.5"/>
+                    <path d="M 933 580 L 945 571 M 933 580 L 945 580 M 933 580 L 945 589" stroke="#8a653b" stroke-width="2.2"/>
+                    <rect x="848" y="548" width="80" height="22" rx="4" fill="#fef3c7" stroke="#8a653b"/>
+                    <text x="888" y="563" font-size="11" font-weight="bold" fill="#78350f" text-anchor="middle">1 : 1..N (lote)</text>
+
+                    <!-- 8. ANIMALES (1) -> DETALLE_VENTAS (0..1) [UNIQUE animal_id] -->
+                    <path d="M 830 330 L 895 330 L 895 495 L 945 495" fill="none" stroke="#884444" stroke-width="2.5"/>
+                    <line x1="842" y1="320" x2="842" y2="340" stroke="#884444" stroke-width="2.5"/>
+                    <!-- Símbolo 0..1 (círculo + barra vertical) -->
+                    <circle cx="926" cy="495" r="5" fill="#fff" stroke="#884444" stroke-width="2"/>
+                    <line x1="937" y1="485" x2="937" y2="505" stroke="#884444" stroke-width="2.5"/>
+                    <rect x="838" y="405" width="115" height="36" rx="4" fill="#fee2e2" stroke="#884444"/>
+                    <text x="895" y="420" font-size="11" font-weight="bold" fill="#7f1d1d" text-anchor="middle">1 : 0..1 (UNIQUE)</text>
+                    <text x="895" y="434" font-size="10" fill="#7f1d1d" text-anchor="middle">Evita doble venta</text>
+
+                    <!-- ==================== TABLA 1: USUARIOS ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_usuarios', this)" transform="translate(50, 95)" filter="url(#shadow)">
+                        <rect class="box-frame" width="340" height="260" rx="8" fill="#ffffff" stroke="#2b343d" stroke-width="2"/>
+                        <rect width="340" height="36" rx="8" fill="#2b343d"/>
+                        <text x="170" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">1. USUARIOS</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="165" y="0" fill="#64748b">UUID</text>
+
+                            <text x="36" y="26" fill="#0f172a">nombre</text><text x="165" y="26" fill="#64748b">VARCHAR(80) NOT NULL</text>
+
+                            <rect x="0" y="39" width="28" height="17" rx="3" fill="#047857"/><text x="14" y="52" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">UK</text>
+                            <text x="36" y="52" font-weight="bold" fill="#0f172a">email</text><text x="165" y="52" fill="#64748b">VARCHAR(120) UNIQUE</text>
+
+                            <text x="36" y="78" fill="#0f172a">password_hash</text><text x="165" y="78" fill="#b45309" font-weight="bold">VARCHAR(255) [Bcrypt]</text>
+                            <text x="36" y="104" fill="#0f172a">rol</text><text x="165" y="104" fill="#64748b">ADMIN | PUESTERO | VET</text>
+                            <text x="36" y="130" fill="#0f172a">estado</text><text x="165" y="130" fill="#64748b">PENDIENTE | ACTIVO...</text>
+
+                            <rect x="0" y="143" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="156" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="156" fill="#0f172a">creado_por</text><text x="165" y="156" fill="#1d4ed8">UUID NULL (→ usuarios.id)</text>
+
+                            <text x="36" y="182" fill="#94a3b8" font-style="italic">+ timestamps &amp; deleted_at</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 2: ESPECIES ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_especies', this)" transform="translate(50, 470)" filter="url(#shadow)">
+                        <rect class="box-frame" width="330" height="185" rx="8" fill="#ffffff" stroke="#3a6351" stroke-width="2"/>
+                        <rect width="330" height="36" rx="8" fill="#3a6351"/>
+                        <text x="165" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">2. ESPECIES (Catálogo 3FN)</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="150" y="0" fill="#64748b">UUID (Fijos 001..003)</text>
+
+                            <rect x="0" y="15" width="28" height="17" rx="3" fill="#047857"/><text x="14" y="28" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">UK</text>
+                            <text x="36" y="28" font-weight="bold" fill="#0f172a">nombre</text><text x="150" y="28" fill="#64748b">Bovino | Caprino | Equino</text>
+
+                            <text x="36" y="56" fill="#0f172a">requiere_peso</text><text x="150" y="56" fill="#3a6351" font-weight="bold">BOOLEAN (Caballo=FALSE)</text>
+                            <text x="36" y="84" fill="#0f172a">descripcion</text><text x="150" y="84" fill="#64748b">VARCHAR(255) NULL</text>
+                            <text x="36" y="110" fill="#94a3b8" font-style="italic">+ timestamps &amp; deleted_at</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 3: ANIMALES ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_animales', this)" transform="translate(510, 95)" filter="url(#shadow)">
+                        <rect class="box-frame" width="320" height="315" rx="8" fill="#ffffff" stroke="#3a6351" stroke-width="2"/>
+                        <rect width="320" height="36" rx="8" fill="#3a6351"/>
+                        <text x="160" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">3. ANIMALES</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="155" y="0" fill="#64748b">UUID</text>
+
+                            <rect x="0" y="13" width="28" height="17" rx="3" fill="#047857"/><text x="14" y="26" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">UK</text>
+                            <text x="36" y="26" font-weight="bold" fill="#0f172a">caravana</text><text x="155" y="26" fill="#047857" font-weight="bold">VARCHAR(20) UNIQUE</text>
+
+                            <rect x="0" y="39" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="52" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="52" fill="#0f172a">especie_id</text><text x="155" y="52" fill="#1d4ed8">UUID (→ especies.id)</text>
+
+                            <rect x="0" y="65" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="78" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="78" fill="#0f172a">usuario_id</text><text x="155" y="78" fill="#1d4ed8">UUID (→ usuarios.id)</text>
+
+                            <text x="36" y="104" fill="#0f172a">sexo</text><text x="155" y="104" fill="#64748b">CHAR(1) [M | H]</text>
+                            <text x="36" y="130" fill="#0f172a">fecha_nacimiento</text><text x="155" y="130" fill="#64748b">DATE NOT NULL</text>
+                            <text x="36" y="156" fill="#0f172a">peso_kg</text><text x="155" y="156" fill="#64748b">NUMERIC(7,2) NULL</text>
+                            <text x="36" y="182" fill="#0f172a">estado</text><text x="155" y="182" fill="#64748b">DISPONIBLE|VENDIDO|MUERTO</text>
+                            <text x="36" y="208" fill="#0f172a">estado_salud</text><text x="155" y="208" fill="#64748b">SIN_CONTROL|SANO|ENFERMO</text>
+                            <text x="36" y="234" fill="#0f172a">fecha_baja</text><text x="155" y="234" fill="#64748b">DATE NULL</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 4: VACUNACIONES ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_vacunaciones', this)" transform="translate(945, 95)" filter="url(#shadow)">
+                        <rect class="box-frame" width="335" height="240" rx="8" fill="#ffffff" stroke="#4e5d6c" stroke-width="2"/>
+                        <rect width="335" height="36" rx="8" fill="#4e5d6c"/>
+                        <text x="167" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">4. VACUNACIONES (Sanidad)</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="175" y="0" fill="#64748b">UUID</text>
+
+                            <rect x="0" y="13" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="26" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="26" fill="#0f172a">animal_id</text><text x="175" y="26" fill="#1d4ed8">UUID (→ animales.id)</text>
+
+                            <rect x="0" y="39" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="52" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="52" fill="#0f172a">veterinario_id</text><text x="175" y="52" fill="#1d4ed8">UUID (→ usuarios.id)</text>
+
+                            <text x="36" y="78" fill="#0f172a">vacuna</text><text x="175" y="78" fill="#64748b">VARCHAR(80) NOT NULL</text>
+                            <text x="36" y="104" fill="#0f172a">fecha_aplicacion</text><text x="175" y="104" fill="#64748b">DATE NOT NULL</text>
+                            <text x="36" y="130" fill="#0f172a">proxima_dosis</text><text x="175" y="130" fill="#64748b">DATE NULL</text>
+                            <text x="36" y="156" fill="#0f172a">estado_salud_resultante</text><text x="175" y="156" fill="#4e5d6c" font-weight="bold">Actualiza animal (Trigger)</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 5: VENTAS ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_ventas', this)" transform="translate(510, 470)" filter="url(#shadow)">
+                        <rect class="box-frame" width="320" height="220" rx="8" fill="#ffffff" stroke="#8a653b" stroke-width="2"/>
+                        <rect width="320" height="36" rx="8" fill="#8a653b"/>
+                        <text x="160" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">5. VENTAS (Cabecera Lote)</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="155" y="0" fill="#64748b">UUID</text>
+
+                            <rect x="0" y="13" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="26" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="26" fill="#0f172a">usuario_id</text><text x="155" y="26" fill="#1d4ed8">UUID (→ usuarios.id)</text>
+
+                            <text x="36" y="52" fill="#0f172a">fecha</text><text x="155" y="52" fill="#64748b">TIMESTAMPTZ NOT NULL</text>
+                            <text x="36" y="78" fill="#0f172a">comprador</text><text x="155" y="78" fill="#64748b">VARCHAR(80) NOT NULL</text>
+                            <text x="36" y="104" fill="#0f172a">comprador_doc</text><text x="155" y="104" fill="#64748b">VARCHAR(13) [DNI/CUIT]</text>
+                            <text x="36" y="130" fill="#0f172a">cotizacion_usd</text><text x="155" y="130" fill="#8a653b" font-weight="bold">NUMERIC(12,4) [API USD]</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 6: DETALLE_VENTAS ==================== -->
+                    <g class="interactive-node" onclick="mostrarInfo('er_detalle', this)" transform="translate(945, 450)" filter="url(#shadow)">
+                        <rect class="box-frame" width="335" height="240" rx="8" fill="#ffffff" stroke="#8a653b" stroke-width="2"/>
+                        <rect width="335" height="36" rx="8" fill="#8a653b"/>
+                        <text x="167" y="23" fill="#ffffff" font-weight="bold" font-size="14" text-anchor="middle">6. DETALLE_VENTAS (Renglones)</text>
+
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">id</text><text x="168" y="0" fill="#64748b">UUID</text>
+
+                            <rect x="0" y="13" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="26" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="26" fill="#0f172a">venta_id</text><text x="168" y="26" fill="#1d4ed8">UUID (→ ventas.id)</text>
+
+                            <rect x="0" y="39" width="28" height="17" rx="3" fill="#884444"/><text x="14" y="52" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">FK/U</text>
+                            <text x="36" y="52" font-weight="bold" fill="#884444">animal_id</text><text x="168" y="52" fill="#884444" font-weight="bold">UUID UNIQUE (1 : 0..1)</text>
+
+                            <text x="36" y="78" fill="#0f172a">edad_meses_venta</text><text x="168" y="78" fill="#64748b">INTEGER [Congelado]</text>
+                            <text x="36" y="104" fill="#0f172a">peso_kg_venta</text><text x="168" y="104" fill="#64748b">NUMERIC(7,2) [Congelado]</text>
+                            <text x="36" y="130" fill="#0f172a">precio_unitario_ars</text><text x="168" y="130" fill="#047857" font-weight="bold">NUMERIC(14,2) [Congelado]</text>
+                            <text x="36" y="158" fill="#94a3b8" font-style="italic">Trigger cambia animal a VENDIDO</text>
+                        </g>
+                    </g>
+
+                    <!-- ==================== TABLA 7: CONFIGURACION_PRECIOS ==================== -->
+                    <path d="M 150 355 L 150 700 L 180 700" fill="none" stroke="#4e5d6c" stroke-width="2" stroke-dasharray="5,3"/>
+                    <rect x="64" y="656" width="110" height="22" rx="4" fill="#e2e8f0" stroke="#4e5d6c"/>
+                    <text x="119" y="671" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">1 : 0..N (edita Admin)</text>
+                    <g class="interactive-node" onclick="mostrarInfo('er_precios', this)" transform="translate(50, 690)" filter="url(#shadow)">
+                        <rect class="box-frame" width="355" height="175" rx="8" fill="#ffffff" stroke="#4e5d6c" stroke-width="2"/>
+                        <rect width="355" height="36" rx="8" fill="#4e5d6c"/>
+                        <text x="177" y="23" fill="#ffffff" font-weight="bold" font-size="13.5" text-anchor="middle">7. CONFIGURACION_PRECIOS</text>
+                        <g font-size="12" transform="translate(12, 56)">
+                            <rect x="0" y="-13" width="28" height="17" rx="3" fill="#b45309"/><text x="14" y="0" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">PK</text>
+                            <text x="36" y="0" font-weight="bold" fill="#0f172a">clave</text><text x="165" y="0" fill="#64748b">VARCHAR(50) [bovino|caprino|chivito]</text>
+                            <text x="36" y="28" fill="#0f172a">valor_numerico</text><text x="165" y="28" fill="#047857" font-weight="bold">NUMERIC(14,2) &gt; 0 ARS</text>
+                            <rect x="0" y="43" width="28" height="17" rx="3" fill="#1d4ed8"/><text x="14" y="56" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">FK</text>
+                            <text x="36" y="56" fill="#0f172a">actualizado_por</text><text x="165" y="56" fill="#1d4ed8">UUID NULL (→ usuarios.id)</text>
+                            <text x="36" y="84" fill="#94a3b8" font-style="italic">+ updated_at &amp; server_updated_at</text>
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- =========================================================
+                     DIAGRAMA 2: CLASES UML (POO + PATRÓN MVC)
+                     ========================================================= -->
+                <svg id="svg-clases" class="hidden" viewBox="0 0 1320 820" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+                    <!-- FONDOS DE LOS 3 PAQUETES MVC -->
+                    <rect x="25" y="20" width="840" height="535" rx="10" fill="#ebf3ef" stroke="#3a6351" stroke-width="2" stroke-dasharray="6,4"/>
+                    <text x="45" y="46" fill="#3a6351" font-weight="bold" font-size="14">PAQUETE: modelo (4 Pilares POO: Abstracción, Encapsulamiento, Herencia, Polimorfismo + DAOs)</text>
+
+                    <rect x="890" y="20" width="405" height="535" rx="10" fill="#eaeff5" stroke="#4e5d6c" stroke-width="2" stroke-dasharray="6,4"/>
+                    <text x="910" y="46" fill="#4e5d6c" font-weight="bold" font-size="14">PAQUETE: controlador (Lógica MVC, Regex y Sync)</text>
+
+                    <rect x="25" y="580" width="1270" height="215" rx="10" fill="#f7f1ea" stroke="#8a653b" stroke-width="2" stroke-dasharray="6,4"/>
+                    <text x="45" y="606" fill="#8a653b" font-weight="bold" font-size="14">PAQUETE: vista (Java Swing GUI con FlatLaf + Plantillas Web HTML5 y Bootstrap 5)</text>
+
+                    <!-- FLECHAS DE HERENCIA POO (Triángulo hueco apuntando a EntidadBase) -->
+                    <path d="M 160 280 L 160 245 L 430 245 L 430 220" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                    <path d="M 430 280 L 430 220" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                    <path d="M 700 280 L 700 245 L 430 245 L 430 220" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                    <!-- Triángulo hueco UML de Generalización/Herencia -->
+                    <polygon points="430,205 421,222 439,222" fill="#ffffff" stroke="#3a6351" stroke-width="2.5"/>
+                    <rect x="445" y="226" width="125" height="20" rx="4" fill="#dcfce7"/>
+                    <text x="507" y="240" font-size="11" font-weight="bold" fill="#14532d" text-anchor="middle">extends (Herencia)</text>
+
+                    <!-- FLECHAS ENTRE CAPAS MVC -->
+                    <!-- Controlador -> DAO -->
+                    <path d="M 915 170 L 845 170" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+                    <polygon points="845,170 855,164 855,176" fill="#1e293b"/>
+                    <text x="880" y="160" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">usa</text>
+
+                    <!-- Vista -> Controlador -->
+                    <path d="M 950 630 L 950 515" fill="none" stroke="#8a653b" stroke-width="2.5"/>
+                    <polygon points="950,515 944,526 956,526" fill="#8a653b"/>
+                    <rect x="960" y="558" width="145" height="22" rx="4" fill="#fef3c7" stroke="#8a653b"/>
+                    <text x="1032" y="573" font-size="11" font-weight="bold" fill="#78350f" text-anchor="middle">invoca acciones MVC</text>
+
+                    <!-- CLASE ABSTRACTA: EntidadBase -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_entidad_base', this)" transform="translate(275, 60)">
+                        <rect class="box-frame" width="310" height="145" rx="6" fill="#ffffff" stroke="#3a6351" stroke-width="2.5"/>
+                        <rect width="310" height="40" rx="6" fill="#3a6351"/>
+                        <text x="155" y="16" fill="#dcfce7" font-size="11" font-style="italic" text-anchor="middle">«abstract»</text>
+                        <text x="155" y="33" fill="#ffffff" font-weight="bold" font-size="14" font-style="italic" text-anchor="middle">EntidadBase</text>
+                        <line x1="0" y1="92" x2="310" y2="92" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11.5" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 56)">
+                            <text x="0" y="0"># id : UUID</text>
+                            <text x="0" y="15"># createdAt, updatedAt, deletedAt : String</text>
+                            <text x="0" y="30">- syncPendiente : boolean</text>
+                            <text x="0" y="52">+ getId() : String / + estaBorrado() : bool</text>
+                            <text x="0" y="68" font-style="italic" font-weight="bold" fill="#3a6351">+ getTipoEntidad() : String {abstract}</text>
+                            <text x="0" y="83" font-style="italic" font-weight="bold" fill="#3a6351">+ toJson() / toArray() {abstract}</text>
+                        </g>
+                    </g>
+
+                    <!-- SUBCLASE 1: Usuario -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_usuario', this)" transform="translate(45, 280)">
+                        <rect class="box-frame" width="245" height="185" rx="6" fill="#ffffff" stroke="#2b343d" stroke-width="2"/>
+                        <rect width="245" height="30" rx="6" fill="#2b343d"/>
+                        <text x="122" y="20" fill="#ffffff" font-weight="bold" font-size="13" text-anchor="middle">Usuario</text>
+                        <line x1="0" y1="108" x2="245" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">- nombre : String</text>
+                            <text x="0" y="15">- email : String</text>
+                            <text x="0" y="30">- passwordHash : String</text>
+                            <text x="0" y="45">- rol : ADMIN|PUESTERO|VET</text>
+                            <text x="0" y="58">- estado : ACTIVO|PENDIENTE</text>
+                            <text x="0" y="78" fill="#b45309" font-weight="bold">+ hashearPassword(plano)</text>
+                            <text x="0" y="94" fill="#b45309" font-weight="bold">+ verificarPassword(plano)</text>
+                            <text x="0" y="110" fill="#3a6351">+ getTipoEntidad() : "usuarios"</text>
+                            <text x="0" y="125" fill="#3a6351">+ toJson() / toArray()</text>
+                        </g>
+                    </g>
+
+                    <!-- SUBCLASE 2: Animal -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_animal', this)" transform="translate(308, 280)">
+                        <rect class="box-frame" width="245" height="185" rx="6" fill="#ffffff" stroke="#2b343d" stroke-width="2"/>
+                        <rect width="245" height="30" rx="6" fill="#2b343d"/>
+                        <text x="122" y="20" fill="#ffffff" font-weight="bold" font-size="13" text-anchor="middle">Animal</text>
+                        <line x1="0" y1="108" x2="245" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">- caravana : String</text>
+                            <text x="0" y="15">- especieId, usuarioId : UUID</text>
+                            <text x="0" y="30">- fechaNacimiento : LocalDate</text>
+                            <text x="0" y="45">- pesoKg : Double (nullable)</text>
+                            <text x="0" y="58">- estado, estadoSalud : String</text>
+                            <text x="0" y="78">+ calcularEdadMeses() : int</text>
+                            <text x="0" y="94" fill="#b45309" font-weight="bold">+ esChivito() : boolean</text>
+                            <text x="0" y="110" fill="#3a6351">+ getTipoEntidad() : "animales"</text>
+                            <text x="0" y="125" fill="#3a6351">+ toJson() / toArray()</text>
+                        </g>
+                    </g>
+
+                    <!-- SUBCLASE 3: Vacunacion -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_vacunacion', this)" transform="translate(570, 280)">
+                        <rect class="box-frame" width="275" height="185" rx="6" fill="#ffffff" stroke="#2b343d" stroke-width="2"/>
+                        <rect width="275" height="30" rx="6" fill="#2b343d"/>
+                        <text x="137" y="20" fill="#ffffff" font-weight="bold" font-size="13" text-anchor="middle">Vacunacion</text>
+                        <line x1="0" y1="108" x2="275" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">- animalId : UUID</text>
+                            <text x="0" y="15">- veterinarioId : UUID</text>
+                            <text x="0" y="30">- vacuna : String</text>
+                            <text x="0" y="45">- fechaAplicacion : LocalDate</text>
+                            <text x="0" y="58">- estadoSaludResultante : String</text>
+                            <text x="0" y="78">+ getVacuna() : String</text>
+                            <text x="0" y="94">+ getProximaDosis() : String</text>
+                            <text x="0" y="110" fill="#3a6351">+ getTipoEntidad():"vacunaciones"</text>
+                            <text x="0" y="125" fill="#3a6351">+ toJson() / toArray()</text>
+                        </g>
+                    </g>
+
+                    <!-- CLASE DAO: PuestoDao / AnimalDao / VentaDao -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_dao', this)" transform="translate(600, 60)">
+                        <rect class="box-frame" width="245" height="145" rx="6" fill="#ffffff" stroke="#3a6351" stroke-width="2"/>
+                        <rect width="245" height="30" rx="6" fill="#3a6351"/>
+                        <text x="122" y="20" fill="#ffffff" font-weight="bold" font-size="11.5" text-anchor="middle">PuestoDao / DAOs + ConfigPrecios</text>
+                        <line x1="0" y1="54" x2="245" y2="54" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">- db : Connection / PDO</text>
+                            <text x="0" y="24">+ buscarConFiltros() [JOIN+EXISTS]</text>
+                            <text x="0" y="40">+ obtenerResumenSanitario()</text>
+                            <text x="0" y="56">+ registrarVentaPorLote() [TX]</text>
+                            <text x="0" y="72">+ listarResumenPorDia() [Subquery]</text>
+                            <text x="0" y="88">+ aplicarPullDesdeServidor()</text>
+                        </g>
+                    </g>
+
+                    <!-- CLASE CONTROLADOR: PuestoControlador / Controllers PHP -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_controlador', this)" transform="translate(915, 60)">
+                        <rect class="box-frame" width="355" height="180" rx="6" fill="#ffffff" stroke="#4e5d6c" stroke-width="2"/>
+                        <rect width="355" height="30" rx="6" fill="#4e5d6c"/>
+                        <text x="177" y="20" fill="#ffffff" font-weight="bold" font-size="13" text-anchor="middle">Router · PuestoControlador · PrecioController</text>
+                        <line x1="0" y1="80" x2="355" y2="80" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">- dao : PuestoDao / AnimalDao / VentaDao</text>
+                            <text x="0" y="15">- syncWorker : SyncWorker</text>
+                            <text x="0" y="30">- usuarioActual : Usuario (Session)</text>
+                            <text x="0" y="50">+ iniciarSesion(email, pass) : Usuario</text>
+                            <text x="0" y="66">+ guardarAnimal(...) : void</text>
+                            <text x="0" y="82">+ registrarVacunacion(...) [Exige VETERINARIO]</text>
+                            <text x="0" y="98">+ registrarVentaPorLote(...) [Exige PUESTERO/ADMIN]</text>
+                            <text x="0" y="114">+ calcularPrecioSugeridoArs(Animal) : double</text>
+                        </g>
+                    </g>
+
+                    <!-- CLASE VALIDADOR REGEX & SYNC / API -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_servicios', this)" transform="translate(915, 265)">
+                        <rect class="box-frame" width="355" height="250" rx="6" fill="#ffffff" stroke="#4e5d6c" stroke-width="2"/>
+                        <rect width="355" height="30" rx="6" fill="#4e5d6c"/>
+                        <text x="177" y="20" fill="#ffffff" font-weight="bold" font-size="13" text-anchor="middle">Validador (Regex) · SyncWorker · DolarApiClient</text>
+                        <line x1="0" y1="120" x2="355" y2="120" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <g font-size="11" font-family="Consolas, monospace" fill="#1e293b" transform="translate(10, 46)">
+                            <text x="0" y="0">+ REGEX_CARAVANA : /^[A-Z0-9][A-Z0-9-]{1,19}$/i</text>
+                            <text x="0" y="16">+ REGEX_EMAIL, REGEX_NOMBRE, REGEX_PASSWORD</text>
+                            <text x="0" y="32">+ REGEX_DOC_COMPRADOR, REGEX_FECHA_ISO</text>
+                            <text x="0" y="50" fill="#b45309" font-weight="bold">+ USD_POR_KG_VACA = 2.20 | CABRA = 2.85</text>
+                            <text x="0" y="66" fill="#b45309" font-weight="bold">+ PRECIO_BASE_CHIVITO_ARS = $70.000 (3 a 12 m)</text>
+                            <text x="0" y="90">+ DolarAPI + USDA AMS Datamart (2453/2649)</text>
+                            <text x="0" y="108">+ cotizarAnimal(especie, edadMeses, pesoKg)</text>
+                            <text x="0" y="126">+ ejecutarCicloSincronizacion() [PING/PUSH/PULL]</text>
+                            <text x="0" y="144">+ emitirTokenHmacSha256(Usuario) : String</text>
+                            <text x="0" y="162">+ iniciarSesionSegura() [HttpOnly + CSRF]</text>
+                        </g>
+                    </g>
+
+                    <!-- CAPA VISTA -->
+                    <g class="interactive-node" onclick="mostrarInfo('uml_vista', this)" transform="translate(45, 620)">
+                        <rect class="box-frame" width="1225" height="155" rx="6" fill="#ffffff" stroke="#8a653b" stroke-width="2"/>
+                        <rect width="1225" height="32" rx="6" fill="#8a653b"/>
+                        <text x="612" y="21" fill="#ffffff" font-weight="bold" font-size="13.5" text-anchor="middle">Vistas Java Swing (VentanaLogin, VentanaPrincipal) &amp; Vistas Web Bootstrap 5 (dashboard, animales, vacunaciones, ventas, usuarios)</text>
+                        <g font-size="12" fill="#1e293b" transform="translate(20, 54)">
+                            <text x="0" y="0" font-weight="bold">• Aplicación Web (HTML5 + Bootstrap 5.3 + JS):</text>
+                            <text x="15" y="22">- Grid System responsivo (row / col-12 col-md-4 col-lg-8), Navbar colapsable, Tarjetas de conteo, Badges de vacunación y Alertas Flash.</text>
+                            <text x="15" y="42">- Cálculo en vivo con JavaScript de lotes de venta, detección automática de Chivito (3 a 12 meses) y conversión a USD con la API.</text>
+                            <text x="0" y="70" font-weight="bold">• Aplicación de Escritorio (Java Swing + FlatLaf + Hilo EDT):</text>
+                            <text x="15" y="92">- VentanaLogin y VentanaPrincipal con pestañas (JTabbedPane), tablas maestro-detalle (JSplitPane) y actualización vía SwingUtilities.invokeLater().</text>
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- =========================================================
+                     DIAGRAMA 3: CASOS DE USO UML (ROLES Y PERMISOS)
+                     ========================================================= -->
+                <svg id="svg-casos" class="hidden" viewBox="0 0 1280 720" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+                    <!-- Límite del Sistema -->
+                    <rect x="260" y="30" width="760" height="660" rx="12" fill="#ffffff" stroke="#2b343d" stroke-width="2.5"/>
+                    <rect x="260" y="30" width="760" height="40" rx="12" fill="#2b343d"/>
+                    <text x="640" y="56" fill="#ffffff" font-weight="bold" font-size="15" text-anchor="middle">Sistema Integral "Puesto Lavalle" (Web PHP + Escritorio Java Swing)</text>
+
+                    <!-- ACTOR 1: ADMINISTRADOR -->
+                    <g transform="translate(70, 95)">
+                        <circle cx="45" cy="20" r="16" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+                        <line x1="45" y1="36" x2="45" y2="80" stroke="#1e293b" stroke-width="2.5"/>
+                        <line x1="15" y1="52" x2="75" y2="52" stroke="#1e293b" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="20" y2="115" stroke="#1e293b" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="70" y2="115" stroke="#1e293b" stroke-width="2.5"/>
+                        <text x="45" y="138" font-weight="bold" font-size="13" fill="#1e293b" text-anchor="middle">ADMINISTRADOR</text>
+                        <text x="45" y="154" font-size="11" fill="#64748b" text-anchor="middle">(1° Usuario / Verificador)</text>
+                    </g>
+
+                    <!-- ACTOR 2: PUESTERO -->
+                    <g transform="translate(70, 315)">
+                        <circle cx="45" cy="20" r="16" fill="none" stroke="#3a6351" stroke-width="2.5"/>
+                        <line x1="45" y1="36" x2="45" y2="80" stroke="#3a6351" stroke-width="2.5"/>
+                        <line x1="15" y1="52" x2="75" y2="52" stroke="#3a6351" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="20" y2="115" stroke="#3a6351" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="70" y2="115" stroke="#3a6351" stroke-width="2.5"/>
+                        <text x="45" y="138" font-weight="bold" font-size="13" fill="#3a6351" text-anchor="middle">PUESTERO</text>
+                        <text x="45" y="154" font-size="11" fill="#64748b" text-anchor="middle">(Operación de Campo)</text>
+                    </g>
+
+                    <!-- ACTOR 3: VETERINARIO -->
+                    <g transform="translate(70, 535)">
+                        <circle cx="45" cy="20" r="16" fill="none" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <line x1="45" y1="36" x2="45" y2="80" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <line x1="15" y1="52" x2="75" y2="52" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="20" y2="115" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <line x1="45" y1="80" x2="70" y2="115" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <text x="45" y="138" font-weight="bold" font-size="13" fill="#4e5d6c" text-anchor="middle">VETERINARIO</text>
+                        <text x="45" y="154" font-size="11" fill="#64748b" text-anchor="middle">(Autoridad Sanitaria)</text>
+                    </g>
+
+                    <!-- ACTORES EXTERNOS (DERECHA) -->
+                    <g transform="translate(1070, 220)">
+                        <rect width="175" height="75" rx="8" fill="#fef3c7" stroke="#8a653b" stroke-width="2"/>
+                        <text x="87" y="30" font-size="11" font-style="italic" fill="#78350f" text-anchor="middle">«Sistema Externo»</text>
+                        <text x="87" y="50" font-weight="bold" font-size="13" fill="#78350f" text-anchor="middle">API Dólar Oficial</text>
+                        <text x="87" y="66" font-size="11" fill="#78350f" text-anchor="middle">(dolarapi.com)</text>
+                    </g>
+
+                    <g transform="translate(1070, 440)">
+                        <rect width="175" height="75" rx="8" fill="#dcfce7" stroke="#3a6351" stroke-width="2"/>
+                        <text x="87" y="30" font-size="11" font-style="italic" fill="#14532d" text-anchor="middle">«Base en la Nube»</text>
+                        <text x="87" y="50" font-weight="bold" font-size="13" fill="#14532d" text-anchor="middle">Supabase PostgreSQL</text>
+                        <text x="87" y="66" font-size="11" fill="#14532d" text-anchor="middle">(Sync Online / Offline)</text>
+                    </g>
+
+                    <!-- CASOS DE USO (ELIPSES) -->
+                    <!-- CU 1 -->
+                    <g transform="translate(490, 120)">
+                        <ellipse cx="0" cy="0" rx="165" ry="32" fill="#f1f5f9" stroke="#2b343d" stroke-width="2"/>
+                        <text x="0" y="-4" font-weight="bold" font-size="12.5" fill="#0f172a" text-anchor="middle">CU-01: Aprobar Solicitudes, Cambiar</text>
+                        <text x="0" y="14" font-weight="bold" font-size="12.5" fill="#0f172a" text-anchor="middle">Rol y Suspender/Eliminar Usuarios</text>
+                    </g>
+                    <!-- CU 2 -->
+                    <g transform="translate(490, 215)">
+                        <ellipse cx="0" cy="0" rx="165" ry="32" fill="#ebf3ef" stroke="#3a6351" stroke-width="2"/>
+                        <text x="0" y="-4" font-weight="bold" font-size="12.5" fill="#14532d" text-anchor="middle">CU-02: Gestionar Animales (Alta,</text>
+                        <text x="0" y="14" font-weight="bold" font-size="12.5" fill="#14532d" text-anchor="middle">Edición de Peso y Baja por Muerte)</text>
+                    </g>
+                    <!-- CU 3 -->
+                    <g transform="translate(490, 315)">
+                        <ellipse cx="0" cy="0" rx="165" ry="32" fill="#fef3c7" stroke="#8a653b" stroke-width="2"/>
+                        <text x="0" y="-4" font-weight="bold" font-size="12.5" fill="#78350f" text-anchor="middle">CU-03: Registrar Venta por Lote y</text>
+                        <text x="0" y="14" font-weight="bold" font-size="12.5" fill="#78350f" text-anchor="middle">Consultar Historial Agrupado por Día</text>
+                    </g>
+                    <!-- CU 4 -->
+                    <g transform="translate(490, 425)">
+                        <ellipse cx="0" cy="0" rx="165" ry="32" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+                        <text x="0" y="-4" font-weight="bold" font-size="12.5" fill="#1e293b" text-anchor="middle">CU-04: Buscar por Caravana y Ver</text>
+                        <text x="0" y="14" font-weight="bold" font-size="12.5" fill="#1e293b" text-anchor="middle">Conteo (Vacunados vs. Faltan Vacunar)</text>
+                    </g>
+                    <!-- CU 5 -->
+                    <g transform="translate(490, 535)">
+                        <ellipse cx="0" cy="0" rx="165" ry="32" fill="#eaeff5" stroke="#4e5d6c" stroke-width="2.5"/>
+                        <text x="0" y="-4" font-weight="bold" font-size="12.5" fill="#1e293b" text-anchor="middle">CU-05: Aplicar Vacuna y Actualizar</text>
+                        <text x="0" y="14" font-weight="bold" font-size="12.5" fill="#1e293b" text-anchor="middle">Estado de Salud (Exclusivo Veterinario)</text>
+                    </g>
+                    <!-- CU 6 -->
+                    <g transform="translate(490, 630)">
+                        <ellipse cx="0" cy="0" rx="165" ry="28" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+                        <text x="0" y="5" font-weight="bold" font-size="12.5" fill="#1e293b" text-anchor="middle">CU-06: Iniciar Sesión (Bcrypt) y Auto-Registro</text>
+                    </g>
+
+                    <!-- Sub-casos <<include>> a la derecha -->
+                    <g transform="translate(865, 260)">
+                        <ellipse cx="0" cy="0" rx="125" ry="28" fill="#fffbeb" stroke="#8a653b" stroke-width="1.8" stroke-dasharray="4,2"/>
+                        <text x="0" y="-3" font-size="11.5" font-weight="bold" fill="#78350f" text-anchor="middle">Cotizar USD, Kg Carne</text>
+                        <text x="0" y="13" font-size="11.5" font-weight="bold" fill="#78350f" text-anchor="middle">y Categoría Chivito</text>
+                    </g>
+
+                    <g transform="translate(865, 475)">
+                        <ellipse cx="0" cy="0" rx="125" ry="28" fill="#ecfdf5" stroke="#3a6351" stroke-width="1.8" stroke-dasharray="4,2"/>
+                        <text x="0" y="-3" font-size="11.5" font-weight="bold" fill="#14532d" text-anchor="middle">Sincronizar SQLite ⇄</text>
+                        <text x="0" y="13" font-size="11.5" font-weight="bold" fill="#14532d" text-anchor="middle">API REST PHP ⇄ Supabase</text>
+                    </g>
+
+                    <!-- ASOCIACIONES DE ACTORES A CASOS DE USO -->
+                    <!-- Admin -->
+                    <line x1="160" y1="150" x2="325" y2="120" stroke="#1e293b" stroke-width="2"/>
+                    <line x1="160" y1="160" x2="325" y2="210" stroke="#1e293b" stroke-width="1.8"/>
+                    <line x1="160" y1="170" x2="325" y2="305" stroke="#1e293b" stroke-width="1.8"/>
+                    <line x1="160" y1="180" x2="325" y2="415" stroke="#1e293b" stroke-width="1.8"/>
+
+                    <!-- Puestero -->
+                    <line x1="160" y1="365" x2="325" y2="225" stroke="#3a6351" stroke-width="2.2"/>
+                    <line x1="160" y1="375" x2="325" y2="315" stroke="#3a6351" stroke-width="2.2"/>
+                    <line x1="160" y1="385" x2="325" y2="425" stroke="#3a6351" stroke-width="2.2"/>
+                    <line x1="160" y1="400" x2="325" y2="625" stroke="#3a6351" stroke-width="1.5"/>
+
+                    <!-- Veterinario -->
+                    <line x1="160" y1="580" x2="325" y2="435" stroke="#4e5d6c" stroke-width="2"/>
+                    <line x1="160" y1="595" x2="325" y2="535" stroke="#4e5d6c" stroke-width="2.5"/>
+                    <line x1="160" y1="610" x2="325" y2="630" stroke="#4e5d6c" stroke-width="1.5"/>
+
+                    <!-- Relaciones <<include>> -->
+                    <line x1="655" y1="315" x2="740" y2="270" stroke="#8a653b" stroke-width="1.8" stroke-dasharray="5,3"/>
+                    <text x="698" y="282" font-size="10.5" font-weight="bold" fill="#78350f" text-anchor="middle">«include»</text>
+                    <line x1="990" y1="260" x2="1070" y2="260" stroke="#8a653b" stroke-width="2"/>
+
+                    <line x1="655" y1="225" x2="755" y2="460" stroke="#3a6351" stroke-width="1.6" stroke-dasharray="5,3"/>
+                    <line x1="655" y1="325" x2="750" y2="470" stroke="#3a6351" stroke-width="1.6" stroke-dasharray="5,3"/>
+                    <line x1="655" y1="535" x2="750" y2="485" stroke="#3a6351" stroke-width="1.6" stroke-dasharray="5,3"/>
+                    <text x="712" y="425" font-size="10.5" font-weight="bold" fill="#14532d" text-anchor="middle">«include»</text>
+                    <line x1="990" y1="475" x2="1070" y2="475" stroke="#3a6351" stroke-width="2"/>
+                </svg>
+
+                <!-- =========================================================
+                     DIAGRAMA 4: SECUENCIA UML (TRANSACCIÓN LOTE Y SYNC)
+                     ========================================================= -->
+                <svg id="svg-secuencia" class="hidden" viewBox="0 0 1320 760" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+                    <!-- MITAD IZQUIERDA: SECUENCIA A (VENTA POR LOTE TRANSACCIONAL) -->
+                    <rect x="20" y="20" width="625" height="720" rx="10" fill="#ffffff" stroke="#8a653b" stroke-width="2"/>
+                    <rect x="20" y="20" width="625" height="36" rx="10" fill="#8a653b"/>
+                    <text x="332" y="43" fill="#ffffff" font-weight="bold" font-size="13.5" text-anchor="middle">Secuencia A: Venta por Lote (Transacción Atómica + Triggers)</text>
+
+                    <!-- Participantes A -->
+                    <g transform="translate(45, 75)" font-size="11.5" font-weight="bold" text-anchor="middle">
+                        <rect x="0" y="0" width="110" height="36" rx="5" fill="#f1f5f9" stroke="#2b343d"/><text x="55" y="22">Puestero (UI)</text>
+                        <line x1="55" y1="36" x2="55" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="145" y="0" width="125" height="36" rx="5" fill="#eaeff5" stroke="#4e5d6c"/><text x="207" y="22">VentaController</text>
+                        <line x1="207" y1="36" x2="207" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="305" y="0" width="110" height="36" rx="5" fill="#ebf3ef" stroke="#3a6351"/><text x="360" y="22">VentaDao (PDO)</text>
+                        <line x1="360" y1="36" x2="360" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="445" y="0" width="135" height="36" rx="5" fill="#fef3c7" stroke="#8a653b"/><text x="512" y="22">PostgreSQL / SQLite</text>
+                        <line x1="512" y1="36" x2="512" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+                    </g>
+
+                    <!-- Mensajes A -->
+                    <g transform="translate(45, 140)" font-size="11">
+                        <line x1="55" y1="0" x2="207" y2="0" stroke="#1e293b" stroke-width="2"/>
+                        <polygon points="207,0 198,-5 198,5" fill="#1e293b"/>
+                        <text x="131" y="-6" text-anchor="middle" font-weight="bold">1. Selecciona N animales + precios</text>
+
+                        <rect x="197" y="18" width="20" height="32" fill="#cbd5e1" stroke="#475569"/>
+                        <text x="225" y="32" fill="#475569">2. Valida Regex (DNI/CUIT), permisos</text>
+                        <text x="225" y="46" fill="#475569">y consulta DolarApiClient (USD)</text>
+
+                        <line x1="207" y1="75" x2="360" y2="75" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="360,75 351,70 351,80" fill="#3a6351"/>
+                        <text x="283" y="69" text-anchor="middle" font-weight="bold">3. registrarVentaPorLote()</text>
+
+                        <line x1="360" y1="110" x2="512" y2="110" stroke="#8a653b" stroke-width="2"/>
+                        <polygon points="512,110 503,105 503,115" fill="#8a653b"/>
+                        <text x="436" y="104" text-anchor="middle" font-weight="bold" fill="#78350f">4. BEGIN TRANSACTION</text>
+
+                        <line x1="360" y1="150" x2="512" y2="150" stroke="#1e293b" stroke-width="2"/>
+                        <polygon points="512,150 503,145 503,155" fill="#1e293b"/>
+                        <text x="436" y="144" text-anchor="middle">5. INSERT INTO ventas (cabecera)</text>
+
+                        <!-- Marco LOOP -->
+                        <rect x="330" y="175" width="245" height="175" rx="4" fill="#f8fafc" stroke="#3a6351" stroke-width="1.8"/>
+                        <rect x="330" y="175" width="120" height="20" fill="#3a6351"/>
+                        <text x="390" y="189" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">LOOP [por cada animal]</text>
+
+                        <line x1="360" y1="220" x2="512" y2="220" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="512,220 503,215 503,225" fill="#3a6351"/>
+                        <text x="436" y="213" text-anchor="middle" font-weight="bold">6. INSERT detalle_ventas</text>
+
+                        <rect x="350" y="238" width="210" height="44" rx="4" fill="#dcfce7" stroke="#3a6351"/>
+                        <text x="455" y="255" font-size="10.5" font-weight="bold" fill="#14532d" text-anchor="middle">Trigger fn_detalle_congelar():</text>
+                        <text x="455" y="271" font-size="10" fill="#14532d" text-anchor="middle">Congela edad_meses y peso_kg_venta</text>
+
+                        <rect x="350" y="292" width="210" height="44" rx="4" fill="#fef3c7" stroke="#8a653b"/>
+                        <text x="455" y="309" font-size="10.5" font-weight="bold" fill="#78350f" text-anchor="middle">Trigger fn_detalle_estado_animal():</text>
+                        <text x="455" y="325" font-size="10" fill="#78350f" text-anchor="middle">UPDATE animales SET estado='VENDIDO'</text>
+
+                        <!-- Marco ALT -->
+                        <rect x="180" y="375" width="395" height="145" rx="4" fill="#fff" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,2"/>
+                        <rect x="180" y="375" width="135" height="20" fill="#475569"/>
+                        <text x="247" y="389" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">ALT [Resultado TX]</text>
+
+                        <line x1="360" y1="425" x2="512" y2="425" stroke="#047857" stroke-width="2.2"/>
+                        <polygon points="512,425 503,420 503,430" fill="#047857"/>
+                        <text x="436" y="418" text-anchor="middle" font-weight="bold" fill="#047857">7a. Todo OK → COMMIT</text>
+
+                        <line x1="180" y1="455" x2="575" y2="455" stroke="#94a3b8" stroke-dasharray="4,4"/>
+
+                        <line x1="360" y1="495" x2="512" y2="495" stroke="#884444" stroke-width="2.2"/>
+                        <polygon points="512,495 503,490 503,500" fill="#884444"/>
+                        <text x="436" y="488" text-anchor="middle" font-weight="bold" fill="#884444">7b. Si 1 animal falla → ROLLBACK</text>
+
+                        <line x1="207" y1="550" x2="55" y2="550" stroke="#047857" stroke-width="2" stroke-dasharray="5,3"/>
+                        <polygon points="55,550 64,545 64,555" fill="#047857"/>
+                        <text x="131" y="543" text-anchor="middle" font-weight="bold" fill="#047857">8. Muestra venta en Historial por Día</text>
+                    </g>
+
+                    <!-- MITAD DERECHA: SECUENCIA B (SINCRONIZACIÓN OFFLINE / ONLINE) -->
+                    <rect x="670" y="20" width="630" height="720" rx="10" fill="#ffffff" stroke="#3a6351" stroke-width="2"/>
+                    <rect x="670" y="20" width="630" height="36" rx="10" fill="#3a6351"/>
+                    <text x="985" y="43" fill="#ffffff" font-weight="bold" font-size="13.5" text-anchor="middle">Secuencia B: Sincronización Offline/Online (Hilo SyncWorker Java)</text>
+
+                    <!-- Participantes B -->
+                    <g transform="translate(695, 75)" font-size="11.5" font-weight="bold" text-anchor="middle">
+                        <rect x="0" y="0" width="110" height="36" rx="5" fill="#f7f1ea" stroke="#8a653b"/><text x="55" y="22">Swing UI (EDT)</text>
+                        <line x1="55" y1="36" x2="55" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="145" y="0" width="115" height="36" rx="5" fill="#eaeff5" stroke="#4e5d6c"/><text x="202" y="22">SyncWorker</text>
+                        <line x1="202" y1="36" x2="202" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="295" y="0" width="110" height="36" rx="5" fill="#ebf3ef" stroke="#3a6351"/><text x="350" y="22">SQLite Local</text>
+                        <line x1="350" y1="36" x2="350" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                        <rect x="440" y="0" width="145" height="36" rx="5" fill="#f1f5f9" stroke="#2b343d"/><text x="512" y="22">API PHP + Supabase</text>
+                        <line x1="512" y1="36" x2="512" y2="630" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4"/>
+                    </g>
+
+                    <!-- Mensajes B -->
+                    <g transform="translate(695, 140)" font-size="11">
+                        <line x1="55" y1="0" x2="350" y2="0" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="350,0 341,-5 341,5" fill="#3a6351"/>
+                        <text x="202" y="-6" text-anchor="middle" font-weight="bold">1. Guarda cambio local con sync_pendiente = 1 (0 ms)</text>
+
+                        <rect x="175" y="30" width="405" height="525" rx="6" fill="#f8fafc" stroke="#4e5d6c" stroke-width="1.8"/>
+                        <rect x="175" y="30" width="235" height="22" fill="#4e5d6c"/>
+                        <text x="292" y="45" fill="#fff" font-size="10.5" font-weight="bold" text-anchor="middle">LOOP [ScheduledExecutorService cada 20 s]</text>
+
+                        <line x1="202" y1="85" x2="512" y2="85" stroke="#4e5d6c" stroke-width="2"/>
+                        <polygon points="512,85 503,80 503,90" fill="#4e5d6c"/>
+                        <text x="357" y="78" text-anchor="middle" font-weight="bold">2. GET ?r=api_ping (Verifica red + Cotización USD/Chivito)</text>
+
+                        <line x1="202" y1="140" x2="350" y2="140" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="350,140 341,135 341,145" fill="#3a6351"/>
+                        <text x="276" y="133" text-anchor="middle">3. Lee filas sync_pendiente=1</text>
+
+                        <line x1="202" y1="195" x2="512" y2="195" stroke="#047857" stroke-width="2.2"/>
+                        <polygon points="512,195 503,190 503,200" fill="#047857"/>
+                        <text x="357" y="188" text-anchor="middle" font-weight="bold" fill="#047857">4. PUSH: Sube animales → vacunas → ventas → detalle</text>
+
+                        <rect x="370" y="212" width="195" height="44" rx="4" fill="#dcfce7" stroke="#3a6351"/>
+                        <text x="467" y="229" font-size="10.5" font-weight="bold" fill="#14532d" text-anchor="middle">UPSERT (ON CONFLICT DO UPDATE)</text>
+                        <text x="467" y="245" font-size="10" fill="#14532d" text-anchor="middle">Last-Write-Wins + SAVEPOINT</text>
+
+                        <line x1="202" y1="285" x2="350" y2="285" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="350,285 341,280 341,290" fill="#3a6351"/>
+                        <text x="276" y="278" text-anchor="middle" font-weight="bold">5. UPDATE sync_pendiente = 0</text>
+
+                        <line x1="202" y1="345" x2="512" y2="345" stroke="#1d4ed8" stroke-width="2.2"/>
+                        <polygon points="512,345 503,340 503,350" fill="#1d4ed8"/>
+                        <text x="357" y="338" text-anchor="middle" font-weight="bold" fill="#1d4ed8">6. PULL: Descarga novedades (server_updated_at &gt; cursor)</text>
+
+                        <line x1="512" y1="395" x2="202" y2="395" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5,3"/>
+                        <polygon points="202,395 211,390 211,400" fill="#1d4ed8"/>
+                        <text x="357" y="388" text-anchor="middle">7. JSON con usuarios, animales, vacunas y ventas</text>
+
+                        <line x1="202" y1="450" x2="350" y2="450" stroke="#3a6351" stroke-width="2"/>
+                        <polygon points="350,450 341,445 341,455" fill="#3a6351"/>
+                        <text x="276" y="443" text-anchor="middle" font-weight="bold">8. Transacción local SQLite</text>
+
+                        <line x1="202" y1="515" x2="55" y2="515" stroke="#8a653b" stroke-width="2.2" stroke-dasharray="5,3"/>
+                        <polygon points="55,515 64,510 64,520" fill="#8a653b"/>
+                        <text x="128" y="506" text-anchor="middle" font-weight="bold" fill="#78350f">9. invokeLater()</text>
+                        <text x="128" y="532" text-anchor="middle" font-size="10" fill="#78350f">Refresca tablas Swing</text>
+                    </g>
+                </svg>
+
+            </div>
+        </div>
+
+        <!-- SECCIÓN 5: REQUERIMIENTOS FUNCIONALES / NO FUNCIONALES Y CÓDIGO FUENTE -->
+        <div class="doc-container hidden" id="panelArchivos">
+            <h3 style="margin-bottom: 14px; color: var(--primary);">Especificación de Requerimientos (Opcional del PDF cubierto al 100%)</h3>
+            <div class="doc-grid">
+                <div class="req-card">
+                    <h4>Requerimientos Funcionales (RF)</h4>
+                    <ul>
+                        <li><strong>RF-01 Autenticación y Auto-Registro Privado:</strong> El 1° usuario registrado recibe automáticamente el rol <code>ADMIN</code> y estado <code>ACTIVO</code>. Los siguientes eligen su contraseña privada y quedan en estado <code>PENDIENTE</code> hasta ser verificados por el Administrador.</li>
+                        <li><strong>RF-02 Gestión de Personal (Admin):</strong> El Administrador aprueba solicitudes, corrige el área/rol (<code>PUESTERO</code> / <code>VETERINARIO</code> / <code>ADMIN</code>) o suspende/elimina cuentas.</li>
+                        <li><strong>RF-03 Padrón de Animales y Regla de Peso:</strong> Alta, edición, buscador por caravana y baja por muerte. El peso es obligatorio en Vacas y Cabras, y opcional en Caballos (según <code>especies.requiere_peso</code>).</li>
+                        <li><strong>RF-04 Control Sanitario Exclusivo:</strong> Sólo el rol <code>VETERINARIO</code> registra vacunaciones, actualizando por trigger el <code>estado_salud</code> del animal. Todos los roles consultan cuántos animales están vacunados al día y cuáles faltan vacunar.</li>
+                        <li><strong>RF-05 Ventas por Lote y Cotización API:</strong> Venta transaccional de 1 o N animales congelando edad, peso y precio en <code>detalle_ventas</code>. Clasifica automáticamente como <strong>Chivito</strong> a las cabras de 3 a 12 meses (base $70.000 ARS) y convierte a USD con la API del dólar.</li>
+                        <li><strong>RF-06 Historial Maestro-Detalle por Día:</strong> Consulta de ventas agrupadas por fecha de venta y desglose de animales específicos vendidos en cada día.</li>
+                    </ul>
+                </div>
+
+                <div class="req-card">
+                    <h4>Requerimientos No Funcionales (RNF)</h4>
+                    <ul>
+                        <li><strong>RNF-01 Arquitectura MVC y POO Estricto:</strong> Separación en capas <code>modelo</code>, <code>vista</code> y <code>controlador</code> tanto en PHP 8 como en Java Swing, aplicando herencia, abstracción, encapsulamiento y polimorfismo.</li>
+                        <li><strong>RNF-02 Encriptación y Seguridad:</strong> Contraseñas hasheadas con <strong>Bcrypt (costo 12 + salt aleatorio)</strong>, sesiones con cookies <code>HttpOnly</code> + token anti-CSRF, tokens API firmados con <strong>HMAC-SHA256</strong> y Row Level Security (RLS) activo en Supabase.</li>
+                        <li><strong>RNF-03 Operación Offline-First en el Puesto:</strong> La aplicación Java Swing opera sobre SQLite local en modo WAL sin depender de internet y sincroniza en segundo plano cada 20 s mediante <code>SyncWorker</code>.</li>
+                        <li><strong>RNF-04 Integridad Transaccional y Resolución de Conflictos:</strong> Claves primarias <code>UUID v4</code>, transacciones atómicas <code>BEGIN...COMMIT/ROLLBACK</code> y estrategia <em>Last-Write-Wins</em> con detección de doble venta (índice único parcial <code>ux_detalle_animal</code>).</li>
+                        <li><strong>RNF-05 Validación con Expresiones Regulares:</strong> Validación unificada en cliente/servidor mediante patrones Regex para caravanas, correos, nombres, contraseñas, DNI/CUIT y fechas ISO.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 10px; color: var(--primary);">Archivos Fuente Generados en la Carpeta <code>docs/</code></h3>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+                Además de este visor interactivo, tenés guardados los archivos fuente listos para abrir en <strong>Graphviz DOT</strong>, <strong>dbdiagram.io (DBML)</strong> o <strong>PlantUML</strong>:
+            </p>
+            <div class="doc-grid">
+                <div>
+                    <strong>1. Diagrama E-R en DBML (<code>docs/diagrama_er.dbml</code>)</strong>
+                    <pre class="code-block">Table usuarios {
+  id uuid [pk]
+  nombre varchar(80) [not null]
+  email varchar(120) [unique]
+  password_hash varchar(255) [note: 'Bcrypt costo 12']
+  rol varchar(12) [note: 'ADMIN | PUESTERO | VETERINARIO']
+  estado varchar(10) [note: 'PENDIENTE | ACTIVO | INACTIVO']
+  creado_por uuid [ref: > usuarios.id]
+}
+// Ver archivo completo en docs/diagrama_er.dbml</pre>
+                </div>
+                <div>
+                    <strong>2. Diagramas en Graphviz DOT y PlantUML (<code>docs/*.dot</code> y <code>docs/*.puml</code>)</strong>
+                    <pre class="code-block">digraph UML_Clases_ProyectoPuesto {
+  rankdir=BT;
+  Usuario    -> EntidadBase [arrowhead=onormal, label="extends"];
+  Animal     -> EntidadBase [arrowhead=onormal, label="extends"];
+  Vacunacion -> EntidadBase [arrowhead=onormal, label="extends"];
+  PuestoControlador -> PuestoDao [label="consulta/persiste"];
+}
+// Ver archivos completos en docs/diagrama_clases_uml.dot y docs/diagrama_er.dot</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL LATERAL DERECHO: EXPLICACIÓN INTERACTIVA PARA LA DEFENSA -->
+    <aside class="side-panel">
+        <h3>Guía Interactiva para la Defensa</h3>
+
+        <div class="info-box" id="boxExplicacion">
+            <h4>Hacé clic en cualquier tabla o clase</h4>
+            <p>Podés hacer clic sobre cualquier tabla del <strong>Diagrama E-R</strong> o cualquier clase del <strong>Diagrama UML</strong> para ver aquí cómo defenderla ante los profesores, qué claves o triggers utiliza y en qué archivo del código está implementada.</p>
+        </div>
+
+        <div>
+            <h3 style="margin-bottom: 10px;">Simbología y Notación</h3>
+            <ul class="legend-list">
+                <li class="legend-item"><span class="pill pill-pk">PK</span> <strong>Primary Key (UUID v4):</strong> Permite crear registros offline en el Puesto sin chocar con Supabase.</li>
+                <li class="legend-item"><span class="pill pill-fk">FK</span> <strong>Foreign Key:</strong> Integridad referencial con <code>ON DELETE RESTRICT</code>.</li>
+                <li class="legend-item"><span class="pill pill-uk">UK</span> <strong>Unique Key parcial:</strong> <code>WHERE deleted_at IS NULL</code> (caravana, email y animal vendido).</li>
+                <li class="legend-item"><strong>1 : 0..N (Pata de gallo):</strong> Un registro padre puede tener cero o muchos hijos.</li>
+                <li class="legend-item"><strong>1 : 1..N (Lote de venta):</strong> Una cabecera de venta exige al menos 1 animal en <code>detalle_ventas</code>.</li>
+                <li class="legend-item"><strong>1 : 0..1 (Animal vendido):</strong> Un animal figura como máximo en 1 venta activa (frena la doble venta).</li>
+                <li class="legend-item"><strong>△ Flecha hueca UML:</strong> Indica <strong>Herencia</strong> (<code>Usuario</code>, <code>Animal</code> y <code>Vacunacion</code> heredan de <code>EntidadBase</code>).</li>
+            </ul>
+        </div>
+
+        <div class="info-box" style="border-left-color: var(--bronze); background: #fffbeb;">
+            <h4 style="color: var(--bronze);">Tip para el Examen Final</h4>
+            <p>Usá la rueda del mouse para hacer <strong>Zoom</strong> y arrastrá el lienzo para moverte por el diagrama mientras explicás cómo viajan los datos desde la vista hasta la base de datos.</p>
+        </div>
+    </aside>
+</div>
+
+<script>
+    // Diccionario de explicaciones técnicas al hacer clic en cada nodo
+    const EXPLICACIONES = {
+        er_usuarios: {
+            titulo: "Tabla 1: USUARIOS (Seguridad y Roles)",
+            texto: "Almacena las cuentas con contraseña encriptada mediante Bcrypt (costo 12 + salt aleatorio de 22 caracteres). Tiene una relación reflexiva (1:N) en 'creado_por' que registra qué Administrador verificó y aprobó a cada usuario. El trigger 'fn_usuarios_alta()' garantiza con un candado transaccional que el 1° usuario sea ADMIN+ACTIVO y los siguientes entren como PENDIENTE."
+        },
+        er_especies: {
+            titulo: "Tabla 2: ESPECIES (Normalización en 3FN)",
+            texto: "Separa el catálogo (Bovino, Caprino, Equino) con UUIDs fijos idénticos en Supabase y SQLite. El atributo booleano 'requiere_peso' convierte una regla de negocio ('el peso es obligatorio salvo para equinos') en un dato normalizado en 3° Forma Normal."
+        },
+        er_precios: {
+            titulo: "Tabla 7: CONFIGURACION_PRECIOS (Precios Base Editables)",
+            texto: "Almacena los precios base en ARS configurados por el Administrador (kg bovino, kg caprino adulto y tarifa fija de chivito menor a 1 año) que consumen las ventas en Web y Escritorio."
+        },
+        er_animales: {
+            titulo: "Tabla 3: ANIMALES (Padrón y Caravanas)",
+            texto: "Identifica cada animal por su 'caravana' única (validada con Expresión Regular). Guarda 'fecha_nacimiento' para calcular dinámicamente la edad en meses y detectar si una Cabra tiene entre 3 y 12 meses (categoría CHIVITO). Se relaciona con ESPECIES (N:1) y USUARIOS (N:1)."
+        },
+        er_vacunaciones: {
+            titulo: "Tabla 4: VACUNACIONES (Historial Sanitario)",
+            texto: "Registra cada vacuna aplicada por un usuario con rol VETERINARIO (validado en Controlador y por el trigger 'fn_vacunaciones_validar'). Al insertarse una fila, el trigger AFTER INSERT 'fn_vacunaciones_salud' actualiza automáticamente el estado de salud del animal."
+        },
+        er_ventas: {
+            titulo: "Tabla 5: VENTAS (Cabecera del Lote)",
+            texto: "Representa la operación comercial realizada por el Puestero/Admin. Guarda el comprador, su DNI/CUIT (validado con Regex) y la 'cotizacion_usd' obtenida en vivo desde la API externa dolarapi.com. No guarda el total para evitar redundancia (se calcula sumando detalle_ventas)."
+        },
+        er_detalle: {
+            titulo: "Tabla 6: DETALLE_VENTAS (Congelamiento y Lote)",
+            texto: "Tabla intermedia entre VENTAS y ANIMALES. Congela 'edad_meses_venta', 'peso_kg_venta' y 'precio_unitario_ars' en el instante exacto de la venta. Su índice único 'ux_detalle_animal' sobre animal_id establece una cardinalidad 1 : 0..1 con ANIMALES, impidiendo vender dos veces el mismo animal."
+        },
+        uml_entidad_base: {
+            titulo: "Clase Abstracta: EntidadBase (Abstracción y Polimorfismo)",
+            texto: "Superclase abstracta tanto en PHP (modelo/EntidadBase.php) como en Java (modelo/EntidadBase.java). Encapsula el UUID y los timestamps de sincronización, y declara los métodos abstractos polimórficos getTipoEntidad() y toJson() / toArray()."
+        },
+        uml_usuario: {
+            titulo: "Subclase POO: Usuario (Herencia y Encriptación)",
+            texto: "Hereda de EntidadBase. Encapsula los atributos privados del usuario e implementa el cifrado y verificación Bcrypt ($2y$ en PHP compatible con $2a$ en jBCrypt de Java) para permitir login tanto online como offline en el Puesto."
+        },
+        uml_animal: {
+            titulo: "Subclase POO: Animal (Lógica de Dominio)",
+            texto: "Hereda de EntidadBase. Calcula dinámicamente la edad en meses desde fechaNacimiento e implementa la regla esChivito() (Cabra de 3 a 12 meses inclusive) y la serialización polimórfica toJson() / toArray()."
+        },
+        uml_vacunacion: {
+            titulo: "Subclase POO: Vacunacion (Control Sanitario)",
+            texto: "Hereda de EntidadBase. Modela cada dosis sanitaria aplicada por el Veterinario, incluyendo fecha de aplicación, próxima dosis y el estado de salud resultante."
+        },
+        uml_dao: {
+            titulo: "Capa de Datos: PuestoDao / AnimalDao / VentaDao",
+            texto: "Concentra todas las consultas SQL parametrizadas (PDO en PHP y JDBC en Java): las 4 operaciones CRUD, los JOIN de 5 tablas, las subconsultas anidadas (EXISTS / NOT EXISTS para saber cuáles faltan vacunar) y las transacciones BEGIN...COMMIT/ROLLBACK."
+        },
+        uml_controlador: {
+            titulo: "Capa Controlador: PuestoControlador y Controladores PHP",
+            texto: "Recibe las peticiones de la Vista, verifica la sesión y los permisos por rol (ADMIN, PUESTERO, VETERINARIO), valida los datos con Validador (Regex) y coordina a los DAOs y al SyncWorker."
+        },
+        uml_servicios: {
+            titulo: "Servicios del Controlador: Validador, DolarApiClient y SyncWorker",
+            texto: "• Validador: 7 expresiones regulares idénticas en PHP y Java.\n• DolarApiClient: consume https://dolarapi.com/v1/dolares/oficial y cotiza vacas, cabras adultas y chivitos.\n• SyncWorker: hilo ScheduledExecutorService que sincroniza SQLite ⇄ Supabase cada 20 segundos."
+        },
+        uml_vista: {
+            titulo: "Capa Vista: Java Swing (Escritorio) y Bootstrap 5 (Web)",
+            texto: "Desacoplada del SQL: sólo muestra datos entregados por el Controlador. En la Web utiliza Bootstrap 5.3 (Grid responsivo, tarjetas, modales/alertas y JS integrado) y en Escritorio utiliza Java Swing con tema sobrio FlatLaf respetando el hilo EDT."
+        }
+    };
+
+    let tabActual = 'er';
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let arrastrando = false;
+    let startX = 0;
+    let startY = 0;
+
+    const viewport = document.getElementById('viewport');
+    const stage    = document.getElementById('stage');
+
+    function actualizarTransform() {
+        stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    }
+
+    function zoom(factor) {
+        scale = Math.min(2.6, Math.max(0.45, scale * factor));
+        actualizarTransform();
+    }
+
+    function resetVista() {
+        scale = 1;
+        panX = 0;
+        panY = 0;
+        actualizarTransform();
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        zoom(factor);
+    }, { passive: false });
+
+    viewport.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.interactive-node')) return;
+        arrastrando = true;
+        startX = e.clientX - panX;
+        startY = e.clientY - panY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!arrastrando) return;
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        actualizarTransform();
+    });
+
+    window.addEventListener('mouseup', () => { arrastrando = false; });
+
+    function mostrarInfo(clave, elemento) {
+        document.querySelectorAll('.interactive-node').forEach(n => n.classList.remove('selected'));
+        if (elemento) elemento.classList.add('selected');
+
+        const info = EXPLICACIONES[clave];
+        if (!info) return;
+        const box = document.getElementById('boxExplicacion');
+        box.innerHTML = `<h4>${info.titulo}</h4><p>${info.texto}</p>`;
+    }
+
+    function cambiarTab(nuevaTab) {
+        tabActual = nuevaTab;
+        document.querySelectorAll('.tab-btn').forEach((b, idx) => {
+            const mapa = ['er', 'clases', 'casos', 'secuencia', 'archivos'];
+            b.classList.toggle('active', mapa[idx] === nuevaTab);
+        });
+
+        const titulos = {
+            er: "1. Diagrama Entidad-Relación (7 Tablas, PK, FK, UK y Cardinalidades)",
+            clases: "2. Diagrama de Clases UML (4 Pilares POO + Arquitectura MVC)",
+            casos: "3. Diagrama de Casos de Uso UML (Roles: Admin, Puestero, Veterinario y APIs)",
+            secuencia: "4. Diagramas de Secuencia UML (Transacción de Lote y Sincronización Offline/Online)",
+            archivos: "5. Requerimientos (RF/RNF) y Archivos Fuente (.dot, .dbml, .puml)"
+        };
+        document.getElementById('tituloLienzo').textContent = titulos[nuevaTab];
+
+        const esArchivos = (nuevaTab === 'archivos');
+        viewport.classList.toggle('hidden', esArchivos);
+        document.getElementById('panelArchivos').classList.toggle('hidden', !esArchivos);
+
+        ['er', 'clases', 'casos', 'secuencia'].forEach(id => {
+            const svg = document.getElementById('svg-' + id);
+            if (svg) svg.classList.toggle('hidden', id !== nuevaTab);
+        });
+
+        resetVista();
+    }
+
+    function descargarSvgActual() {
+        const idSvg = 'svg-' + (tabActual === 'archivos' ? 'er' : tabActual);
+        const svgEl = document.getElementById(idSvg);
+        if (!svgEl) return;
+        const serializer = new XMLSerializer();
+        let source = serializer.serializeToString(svgEl);
+        if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+            source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+        const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `diagrama_${tabActual}_proyecto_puesto.svg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+</body>
+</html>

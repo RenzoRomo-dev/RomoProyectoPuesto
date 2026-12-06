@@ -1,0 +1,133 @@
+@startuml Diagrama_Clases_ProyectoPuesto
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "modelo (POO: Abstracción, Encapsulamiento, Herencia y Polimorfismo)" {
+    abstract class EntidadBase {
+        # id : UUID
+        # createdAt : String
+        # updatedAt : String
+        # deletedAt : String
+        + getId() : String
+        + estaBorrado() : boolean
+        + {abstract} toJson() : String
+        + {abstract} toArray() : array
+    }
+
+    class Usuario extends EntidadBase {
+        - nombre : String
+        - email : String
+        - passwordHash : String
+        - rol : String
+        - estado : String
+        + {static} hashearPassword(plano : String) : String
+        + verificarPassword(plano : String) : boolean
+        + estaActivo() : boolean
+        + toJson() : String
+        + toArray() : array
+    }
+
+    class Animal extends EntidadBase {
+        - caravana : String
+        - especieId : String
+        - usuarioId : String
+        - sexo : char
+        - fechaNacimiento : LocalDate
+        - pesoKg : Double
+        - estado : String
+        - estadoSalud : String
+        + calcularEdadMeses() : int
+        + {static} esChivito() : boolean
+        + toJson() : String
+        + toArray() : array
+    }
+
+    class Vacunacion extends EntidadBase {
+        - animalId : String
+        - veterinarioId : String
+        - vacuna : String
+        - esRecurrente : boolean
+        - fechaAplicacion : LocalDate
+        - proximaDosis : LocalDate
+        - estadoSaludResultante : String
+        + toJson() : String
+        + toArray() : array
+    }
+
+    class ConfiguracionPreciosDao {
+        + obtenerPreciosBase() : array
+        + guardarPreciosBase() : void
+    }
+
+    class PuestoDao {
+        + buscarAnimales() : List<Animal>
+        + guardarAnimalLocal(a : Animal) : void
+        + registrarVacunacionLocal(v : Vacunacion) : void
+        + registrarVentaPorLoteLocal() : String
+        + listarResumenVentasPorDia() : List
+        + obtenerResumenSanitario() : Map
+    }
+}
+
+package "controlador (Enrutamiento, Reglas, Regex, APIs y Sync)" {
+    class Router {
+        + ejecutar(ruta : String) : void
+    }
+
+    class PrecioController {
+        + index() : void
+        + guardar() : void
+    }
+
+    class PuestoControlador {
+        - dao : PuestoDao
+        - syncWorker : SyncWorker
+        - usuarioActual : Usuario
+        + iniciarSesion(email, password) : Usuario
+        + guardarAnimal() : void
+        + registrarVacunacion() : void
+        + registrarVentaPorLote() : String
+        + calcularPrecioSugeridoArs(a : Animal) : double
+    }
+
+    class Validador {
+        + {static} REGEX_NOMBRE : String
+        + {static} REGEX_EMAIL : String
+        + {static} REGEX_CARAVANA : String
+        + {static} REGEX_DOC_COMPRADOR : String
+        + {static} validar() : boolean
+    }
+
+    class SyncWorker {
+        + iniciarHiloSegundoPlano() : void
+        + ejecutarCicloSincronizacion() : void
+    }
+
+    class DolarApiClient {
+        + {static} obtenerCotizacionOficial() : float
+        + {static} obtenerReferenciaMercadoExterna() : array
+        + {static} cotizarAnimal() : array
+    }
+}
+
+package "vista (Java Swing / HTML5 + Bootstrap 5)" {
+    class VentanaPrincipal {
+        - controlador : PuestoControlador
+        + refrescarTodo() : void
+        + onEstadoSyncActualizado() : void
+    }
+}
+
+Router --> PrecioController : despacha
+PrecioController --> ConfiguracionPreciosDao : persiste precios
+PrecioController ..> DolarApiClient : consulta guía USDA/Dólar
+VentanaPrincipal --> PuestoControlador : invoca
+PuestoControlador --> PuestoDao : persiste y consulta
+PuestoControlador ..> Validador : valida Regex
+PuestoControlador --> SyncWorker : sincroniza
+PuestoDao ..> Usuario
+PuestoDao ..> Animal
+PuestoDao ..> Vacunacion
+
+@enduml

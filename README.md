@@ -14,7 +14,7 @@ Proyecto Final — **Instituto de Educación Superior N° 9-024 de Lavalle** (`D
 
 ## Documentación y Guías de Despliegue
 
-- **Documentación Formal (Alcance, RF/RNF, Casos de Uso, E-R y UML):** [`docs/DOCUMENTACION_PROYECTO.md`](docs/DOCUMENTACION_PROYECTO.md) · [`docs/DOCUMENTACION_PROYECTO.pdf`](docs/DOCUMENTACION_PROYECTO.pdf)
+- **Documentación Formal (Alcance, RF/RNF, Casos de Uso, E-R y UML):** [`docs/DOCUMENTACION_PROYECTO.md`](docs/DOCUMENTACION_PROYECTO.md) · [`docs/DOCUMENTACION_PROYECTO.docx`](docs/DOCUMENTACION_PROYECTO.docx)
 - **Guía de Despliegue Web (PHP + Supabase):** [`docs/DESPLIEGUE_WEB.md`](docs/DESPLIEGUE_WEB.md)
 - **Guía de Despliegue Escritorio (Java + SQLite):** [`docs/DESPLIEGUE_ESCRITORIO.md`](docs/DESPLIEGUE_ESCRITORIO.md)
 - **Visor Interactivo de Diagramas:** [`docs/visor_diagramas.html`](docs/visor_diagramas.html)

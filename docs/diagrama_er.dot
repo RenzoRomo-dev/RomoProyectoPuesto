@@ -1,0 +1,115 @@
+// Diagrama Entidad-Relación (Graphviz DOT) - 7 tablas
+// Renderizar: dot -Tsvg docs/diagrama_er.dot -o docs/diagrama_er.svg
+digraph ER_ProyectoPuesto {
+    graph [
+        rankdir=LR,
+        pad="0.4",
+        nodesep="0.6",
+        ranksep="1.1",
+        bgcolor="#F4F6F8",
+        fontname="Segoe UI, Arial",
+        fontsize=13,
+        label="Diagrama Entidad-Relación (E-R) — Proyecto Puesto (7 Tablas, PK, FK, UK y Cardinalidades)",
+        labelloc="t"
+    ];
+    node [shape=plaintext, fontname="Segoe UI, Arial", fontsize=11];
+    edge [fontname="Segoe UI, Arial", fontsize=10, color="#3A6351", penwidth=1.6];
+
+    usuarios [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#2B343D"><FONT COLOR="#FFFFFF"><B>USUARIOS</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">nombre</TD><TD ALIGN="LEFT">VARCHAR(80) NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔹 UK</B></TD><TD ALIGN="LEFT">email</TD><TD ALIGN="LEFT">VARCHAR(120) UNIQUE</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">password_hash</TD><TD ALIGN="LEFT">VARCHAR(255) [Bcrypt+Salt]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">rol</TD><TD ALIGN="LEFT">ADMIN | PUESTERO | VETERINARIO</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">estado</TD><TD ALIGN="LEFT">PENDIENTE | ACTIVO | INACTIVO</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">creado_por</TD><TD ALIGN="LEFT">UUID NULL (→ usuarios.id)</TD></TR>
+        </TABLE>
+    >];
+
+    especies [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#3A6351"><FONT COLOR="#FFFFFF"><B>ESPECIES</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID (Fijos 001..003)</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔹 UK</B></TD><TD ALIGN="LEFT">nombre</TD><TD ALIGN="LEFT">VARCHAR(40) [Bovino|Caprino|Equino]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">requiere_peso</TD><TD ALIGN="LEFT">BOOLEAN (FALSE en Equino)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">descripcion</TD><TD ALIGN="LEFT">VARCHAR(255) NULL</TD></TR>
+        </TABLE>
+    >];
+
+    configuracion_precios [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>CONFIGURACION_PRECIOS</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>clave</B></TD><TD ALIGN="LEFT">VARCHAR(50)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">valor_numerico</TD><TD ALIGN="LEFT">NUMERIC(14,2) &gt; 0</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">descripcion</TD><TD ALIGN="LEFT">VARCHAR(120) NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">actualizado_por</TD><TD ALIGN="LEFT">UUID NULL (→ usuarios.id)</TD></TR>
+        </TABLE>
+    >];
+
+    animales [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#3A6351"><FONT COLOR="#FFFFFF"><B>ANIMALES</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔹 UK</B></TD><TD ALIGN="LEFT">caravana</TD><TD ALIGN="LEFT">VARCHAR(20) UNIQUE</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">especie_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ especies.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">usuario_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ usuarios.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">sexo</TD><TD ALIGN="LEFT">CHAR(1) [M | H]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">fecha_nacimiento</TD><TD ALIGN="LEFT">DATE NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">peso_kg</TD><TD ALIGN="LEFT">NUMERIC(7,2) NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">estado</TD><TD ALIGN="LEFT">DISPONIBLE | VENDIDO | MUERTO</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">estado_salud</TD><TD ALIGN="LEFT">SIN_CONTROL | SANO | ENFERMO...</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">fecha_baja</TD><TD ALIGN="LEFT">DATE NULL</TD></TR>
+        </TABLE>
+    >];
+
+    vacunaciones [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>VACUNACIONES</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">animal_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ animales.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">veterinario_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ usuarios.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">vacuna</TD><TD ALIGN="LEFT">VARCHAR(80) NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">es_recurrente</TD><TD ALIGN="LEFT">BOOLEAN DEFAULT TRUE</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">fecha_aplicacion</TD><TD ALIGN="LEFT">DATE NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">proxima_dosis</TD><TD ALIGN="LEFT">DATE NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">estado_salud_resultante</TD><TD ALIGN="LEFT">SANO | EN_OBSERVACION | ENFERMO</TD></TR>
+        </TABLE>
+    >];
+
+    ventas [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#8A653B"><FONT COLOR="#FFFFFF"><B>VENTAS (Cabecera Lote)</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">usuario_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ usuarios.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">fecha</TD><TD ALIGN="LEFT">TIMESTAMPTZ NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">comprador</TD><TD ALIGN="LEFT">VARCHAR(80) NOT NULL</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">comprador_doc</TD><TD ALIGN="LEFT">VARCHAR(13) NULL [DNI/CUIT]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">cotizacion_usd</TD><TD ALIGN="LEFT">NUMERIC(12,4) [API Dólar]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">estado</TD><TD ALIGN="LEFT">COMPLETADA | ANULADA</TD></TR>
+        </TABLE>
+    >];
+
+    detalle_ventas [label=<
+        <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+            <TR><TD COLSPAN="3" BGCOLOR="#8A653B"><FONT COLOR="#FFFFFF"><B>DETALLE_VENTAS (Renglón)</B></FONT></TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔑 PK</B></TD><TD ALIGN="LEFT"><B>id</B></TD><TD ALIGN="LEFT">UUID</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK</B></TD><TD ALIGN="LEFT">venta_id</TD><TD ALIGN="LEFT">UUID NOT NULL (→ ventas.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"><B>🔗 FK/UK</B></TD><TD ALIGN="LEFT">animal_id</TD><TD ALIGN="LEFT">UUID UNIQUE (→ animales.id)</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">edad_meses_venta</TD><TD ALIGN="LEFT">INTEGER [Congelado]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">peso_kg_venta</TD><TD ALIGN="LEFT">NUMERIC(7,2) [Congelado]</TD></TR>
+            <TR><TD ALIGN="LEFT"></TD><TD ALIGN="LEFT">precio_unitario_ars</TD><TD ALIGN="LEFT">NUMERIC(14,2) [Congelado]</TD></TR>
+        </TABLE>
+    >];
+
+    usuarios -> usuarios              [label="  1 : 0..N\n(aprueba)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    usuarios -> configuracion_precios [label="  1 : 0..N\n(actualiza)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    especies -> animales              [label="  1 : 0..N\n(clasifica)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    usuarios -> animales              [label="  1 : 0..N\n(registra)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    animales -> vacunaciones          [label="  1 : 0..N\n(recibe)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    usuarios -> vacunaciones          [label="  1 : 0..N\n(aplica Vet.)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    usuarios -> ventas                [label="  1 : 0..N\n(realiza)", dir=both, arrowtail=teetee, arrowhead=crowodot];
+    ventas   -> detalle_ventas        [label="  1 : 1..N\n(contiene lote)", dir=both, arrowtail=teetee, arrowhead=crowtee];
+    animales -> detalle_ventas        [label="  1 : 0..1\n(se vende máx. 1 vez)", dir=both, arrowtail=teetee, arrowhead=teeodot, color="#884444"];
+}

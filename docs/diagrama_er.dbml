@@ -1,0 +1,112 @@
+// Diagrama Entidad-Relación actualizado (7 tablas) - https://dbdiagram.io/d
+
+Project ProyectoPuesto {
+  database_type: 'PostgreSQL / SQLite'
+  Note: 'Sistema integral de administración de Puesto ganadero en el Secano de Lavalle (IES N° 9-024)'
+}
+
+Table usuarios {
+  id uuid [pk, note: 'UUID v4']
+  nombre varchar(80) [not null]
+  email varchar(120) [not null, unique, note: 'Único entre usuarios activos']
+  password_hash varchar(255) [not null, note: 'Bcrypt costo 12 con salt']
+  rol varchar(12) [not null, note: 'ADMIN | PUESTERO | VETERINARIO']
+  estado varchar(10) [not null, default: 'PENDIENTE', note: 'PENDIENTE | ACTIVO | INACTIVO']
+  creado_por uuid [null, note: 'FK autorreferencial al ADMIN que aprobó la cuenta']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Table especies {
+  id uuid [pk, note: 'UUIDs fijos: 001=Bovino, 002=Caprino, 003=Equino']
+  nombre varchar(40) [not null, unique, note: 'Bovino | Caprino | Equino']
+  requiere_peso boolean [not null, default: true, note: 'TRUE en Bovino/Caprino, FALSE en Equino']
+  descripcion varchar(255) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Table configuracion_precios {
+  clave varchar(50) [pk, note: 'precio_kg_bovino_ars | precio_kg_caprino_ars | precio_fijo_chivito_ars']
+  valor_numerico numeric(14,2) [not null, note: 'Mayor a 0']
+  descripcion varchar(120) [null]
+  actualizado_por uuid [null, note: 'FK -> usuarios.id (ADMIN que editó el precio)']
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+}
+
+Table animales {
+  id uuid [pk]
+  caravana varchar(20) [not null, unique]
+  especie_id uuid [not null, note: 'FK -> especies.id']
+  usuario_id uuid [not null, note: 'FK -> usuarios.id']
+  sexo char(1) [not null, note: 'M | H']
+  fecha_nacimiento date [not null]
+  peso_kg numeric(7,2) [null, note: 'Obligatorio si especie.requiere_peso = TRUE']
+  estado varchar(10) [not null, default: 'DISPONIBLE', note: 'DISPONIBLE | VENDIDO | MUERTO']
+  estado_salud varchar(15) [not null, default: 'SIN_CONTROL', note: 'SIN_CONTROL | SANO | EN_OBSERVACION | ENFERMO']
+  fecha_baja date [null]
+  observaciones varchar(255) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Table vacunaciones {
+  id uuid [pk]
+  animal_id uuid [not null, note: 'FK -> animales.id']
+  veterinario_id uuid [not null, note: 'FK -> usuarios.id (solo VETERINARIO)']
+  vacuna varchar(80) [not null]
+  es_recurrente boolean [not null, default: true]
+  fecha_aplicacion date [not null]
+  proxima_dosis date [null]
+  estado_salud_resultante varchar(15) [not null, note: 'SANO | EN_OBSERVACION | ENFERMO']
+  observaciones varchar(255) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Table ventas {
+  id uuid [pk]
+  usuario_id uuid [not null, note: 'FK -> usuarios.id']
+  fecha timestamptz [not null]
+  comprador varchar(80) [not null]
+  comprador_doc varchar(13) [null, note: 'DNI o CUIT']
+  cotizacion_usd numeric(12,4) [null, note: 'DolarAPI al momento de la venta']
+  estado varchar(15) [not null, default: 'COMPLETADA', note: 'COMPLETADA | ANULADA']
+  observaciones varchar(255) [null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Table detalle_ventas {
+  id uuid [pk]
+  venta_id uuid [not null, note: 'FK -> ventas.id']
+  animal_id uuid [not null, unique, note: 'FK UNIQUE -> animales.id (evita doble venta)']
+  edad_meses_venta integer [not null, note: 'Dato congelado al vender']
+  peso_kg_venta numeric(7,2) [null, note: 'Dato congelado al vender']
+  precio_unitario_ars numeric(14,2) [not null, note: 'Dato congelado al vender']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  server_updated_at timestamptz [not null]
+  deleted_at timestamptz [null]
+}
+
+Ref: usuarios.creado_por > usuarios.id
+Ref: configuracion_precios.actualizado_por > usuarios.id
+Ref: animales.especie_id > especies.id
+Ref: animales.usuario_id > usuarios.id
+Ref: vacunaciones.animal_id > animales.id
+Ref: vacunaciones.veterinario_id > usuarios.id
+Ref: ventas.usuario_id > usuarios.id
+Ref: detalle_ventas.venta_id > ventas.id
+Ref: detalle_ventas.animal_id - animales.id

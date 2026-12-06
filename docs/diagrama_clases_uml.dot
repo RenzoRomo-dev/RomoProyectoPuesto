@@ -1,0 +1,226 @@
+// Diagrama de Clases UML (POO + Patrón MVC)
+digraph UML_Clases_ProyectoPuesto {
+    graph [
+        rankdir=BT,
+        pad="0.4",
+        nodesep="0.5",
+        ranksep="0.9",
+        bgcolor="#F4F6F8",
+        fontname="Segoe UI, Arial",
+        fontsize=13,
+        label="Diagrama de Clases UML (POO + Patrón MVC) — Proyecto Puesto",
+        labelloc="t"
+    ];
+    node [shape=plaintext, fontname="Segoe UI, Arial", fontsize=10];
+    edge [fontname="Segoe UI, Arial", fontsize=9, color="#2B343D", penwidth=1.4];
+
+    subgraph cluster_modelo {
+        label="Paquete: modelo (Abstracción, Encapsulamiento, Herencia, Polimorfismo y Acceso a Datos)";
+        style="rounded,filled";
+        color="#3A6351";
+        fillcolor="#EBF1EE";
+
+        EntidadBase [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#3A6351">
+                <TR><TD BGCOLOR="#3A6351"><FONT COLOR="#FFFFFF"><I>«abstract»</I><BR/><B>EntidadBase</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    # id : String (UUID)<BR/>
+                    # createdAt : String<BR/>
+                    # updatedAt : String<BR/>
+                    # deletedAt : String<BR/>
+                    - syncPendiente : boolean
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + getId() : String<BR/>
+                    + getCreatedAt() : String<BR/>
+                    + getUpdatedAt() : String<BR/>
+                    + getDeletedAt() : String<BR/>
+                    + estaBorrado() : boolean<BR/>
+                    <I>+ toJson() / toArray() {abstract}</I>
+                </TD></TR>
+            </TABLE>
+        >];
+
+        Usuario [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+                <TR><TD BGCOLOR="#2B343D"><FONT COLOR="#FFFFFF"><B>Usuario</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - nombre : String<BR/>
+                    - email : String<BR/>
+                    - passwordHash : String<BR/>
+                    - rol : String<BR/>
+                    - estado : String<BR/>
+                    - creadoPor : String
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + hashearPassword(plano : String) : String<BR/>
+                    + verificarPassword(plano : String) : boolean<BR/>
+                    + estaActivo() : boolean<BR/>
+                    + toJson() / toArray()
+                </TD></TR>
+            </TABLE>
+        >];
+
+        Animal [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+                <TR><TD BGCOLOR="#2B343D"><FONT COLOR="#FFFFFF"><B>Animal</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - caravana : String<BR/>
+                    - especieId : String<BR/>
+                    - usuarioId : String<BR/>
+                    - sexo : String<BR/>
+                    - fechaNacimiento : String<BR/>
+                    - pesoKg : Double<BR/>
+                    - estado : String<BR/>
+                    - estadoSalud : String
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + calcularEdadMeses() : int<BR/>
+                    + formatearEdad() : String<BR/>
+                    + esChivito() : boolean<BR/>
+                    + toJson() / toArray()
+                </TD></TR>
+            </TABLE>
+        >];
+
+        Vacunacion [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#2B343D">
+                <TR><TD BGCOLOR="#2B343D"><FONT COLOR="#FFFFFF"><B>Vacunacion</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - animalId : String<BR/>
+                    - veterinarioId : String<BR/>
+                    - vacuna : String<BR/>
+                    - esRecurrente : boolean<BR/>
+                    - fechaAplicacion : String<BR/>
+                    - proximaDosis : String<BR/>
+                    - estadoSaludResultante : String
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + getVacuna() : String<BR/>
+                    + getEstadoSaludResultante() : String<BR/>
+                    + toJson() / toArray()
+                </TD></TR>
+            </TABLE>
+        >];
+
+        PuestoDao [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#3A6351">
+                <TR><TD BGCOLOR="#3A6351"><FONT COLOR="#FFFFFF"><B>PuestoDao / DAOs PHP + ConfiguracionPreciosDao</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - conexion : Connection / PDO
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + buscarAnimales(...) : List&lt;Animal&gt;<BR/>
+                    + guardarAnimalLocal(a : Animal) : void<BR/>
+                    + registrarVacunacionLocal(v : Vacunacion) : void<BR/>
+                    + registrarVentaPorLoteLocal(...) : String<BR/>
+                    + obtenerPreciosBase() / guardarPreciosBase()<BR/>
+                    + sincronizarDirectoConSupabase() : boolean
+                </TD></TR>
+            </TABLE>
+        >];
+    }
+
+    subgraph cluster_controlador {
+        label="Paquete: controlador (Router POO, Lógica MVC, Regex, APIs y Sincronización)";
+        style="rounded,filled";
+        color="#4E5D6C";
+        fillcolor="#E9EEF2";
+
+        Router [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#4E5D6C">
+                <TR><TD BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>Router &amp; PrecioController (Web)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + ejecutar(ruta : String) : void<BR/>
+                    + PrecioController.index() / guardar()
+                </TD></TR>
+            </TABLE>
+        >];
+
+        PuestoControlador [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#4E5D6C">
+                <TR><TD BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>PuestoControlador / Controllers PHP</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - dao : PuestoDao<BR/>
+                    - syncWorker : SyncWorker<BR/>
+                    - usuarioActual : Usuario
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + iniciarSesion(email, pass) : Usuario<BR/>
+                    + guardarAnimal(...) : void<BR/>
+                    + registrarVacunacion(...) : void<BR/>
+                    + registrarVentaPorLote(...) : String<BR/>
+                    + calcularPrecioSugeridoArs(a : Animal) : double
+                </TD></TR>
+            </TABLE>
+        >];
+
+        Validador [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#4E5D6C">
+                <TR><TD BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>Validador (Regex)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + REGEX_NOMBRE : Pattern<BR/>
+                    + REGEX_EMAIL : Pattern<BR/>
+                    + REGEX_CARAVANA : Pattern<BR/>
+                    + REGEX_DOC_COMPRADOR : Pattern
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + nombre(v : String) : boolean<BR/>
+                    + email(v : String) : boolean<BR/>
+                    + caravana(v : String) : boolean<BR/>
+                    + documentoComprador(v : String) : boolean
+                </TD></TR>
+            </TABLE>
+        >];
+
+        SyncWorker [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#4E5D6C">
+                <TR><TD BGCOLOR="#4E5D6C"><FONT COLOR="#FFFFFF"><B>SyncWorker / DolarApiClient (DolarAPI + USDA AMS)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - scheduler : ScheduledExecutorService<BR/>
+                    - http : HttpClient
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + iniciarHiloSegundoPlano() : void<BR/>
+                    + ejecutarCicloSincronizacion() : void<BR/>
+                    + obtenerCotizacionOficial() : float<BR/>
+                    + obtenerReferenciaMercadoExterna() : array
+                </TD></TR>
+            </TABLE>
+        >];
+    }
+
+    subgraph cluster_vista {
+        label="Paquete: vista (Interfaz Gráfica Java Swing y Plantillas Web Bootstrap 5)";
+        style="rounded,filled";
+        color="#8A653B";
+        fillcolor="#F5EFE8";
+
+        Vistas [label=<
+            <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#FFFFFF" COLOR="#8A653B">
+                <TR><TD BGCOLOR="#8A653B"><FONT COLOR="#FFFFFF"><B>VentanaPrincipal / VentanaLogin (Swing)<BR/>&amp; Vistas HTML + Bootstrap 5 (Web)</B></FONT></TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    - controlador : PuestoControlador
+                </TD></TR>
+                <TR><TD ALIGN="LEFT">
+                    + refrescarTodo() : void<BR/>
+                    + onEstadoSyncActualizado(...) : void
+                </TD></TR>
+            </TABLE>
+        >];
+    }
+
+    Usuario    -> EntidadBase [arrowhead=onormal, penwidth=2.0, color="#3A6351", label=" extends"];
+    Animal     -> EntidadBase [arrowhead=onormal, penwidth=2.0, color="#3A6351", label=" extends"];
+    Vacunacion -> EntidadBase [arrowhead=onormal, penwidth=2.0, color="#3A6351", label=" extends"];
+
+    PuestoDao -> Usuario    [arrowhead=vee, style=dashed, label=" gestiona"];
+    PuestoDao -> Animal     [arrowhead=vee, style=dashed, label=" gestiona"];
+    PuestoDao -> Vacunacion [arrowhead=vee, style=dashed, label=" gestiona"];
+
+    Router            -> PuestoControlador [arrowhead=vee, label=" despacha"];
+    PuestoControlador -> PuestoDao  [arrowhead=vee, label=" consulta/persiste"];
+    PuestoControlador -> Validador  [arrowhead=vee, style=dashed, label=" valida con Regex"];
+    PuestoControlador -> SyncWorker [arrowhead=vee, label=" sincroniza"];
+    Vistas            -> PuestoControlador [arrowhead=vee, label=" invoca acciones"];
+}

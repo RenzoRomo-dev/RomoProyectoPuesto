@@ -1,0 +1,37 @@
+FLUJO DE USUARIO DEL SISTEMA DE GESTION DEL PUESTO RURAL
+
+1. INGRESO AL SISTEMA
+- Abre el programa de escritorio o la pagina web.
+- Escribe tu correo y tu clave.
+- Haz click en "Ingresar".
+- Si eres un usuario nuevo en la web, haz click en "Registrarse", completa tus datos, elige tu rol y haz click en "Crear cuenta". Un administrador debe aprobar tu cuenta antes de poder entrar.
+
+2. GESTION DE ANIMALES (PUESTERO Y ADMINISTRADOR)
+- Haz click en la pestana o seccion "Animales".
+- Para buscar un animal, escribe la caravana en el cuadro de busqueda, elige especie, estado o vacunacion si lo necesitas, y haz click en "Buscar".
+- Para cargar un animal nuevo, completa caravana, especie, sexo, fecha de nacimiento (no futura), peso en kg (obligatorio en vacas y cabras, mayor a 0 y hasta 2500) y observaciones. Luego haz click en "Guardar Animal".
+- Para editar un animal disponible, haz click sobre su fila en la tabla, haz click en "Editar", cambia los datos necesarios y haz click en "Guardar Animal".
+- Para registrar la muerte de un animal, haz click sobre su fila en la tabla, haz click en "Baja por muerte", escribe el motivo y haz click en "Aceptar".
+
+3. CONTROL DE VACUNACIONES (VETERINARIO)
+- Haz click en la pestana o seccion "Sanidad / Vacunaciones".
+- En la lista de animales que faltan vacunar, haz click sobre el animal o buscalo en el selector del formulario.
+- Escribe el nombre de la vacuna, la fecha de aplicacion (no futura), la fecha de proxima dosis si corresponde (posterior a la aplicacion) y elige el estado de salud resultante.
+- Haz click en "Aplicar Vacuna". El estado de salud del animal se actualiza en todo el sistema.
+- Los demas roles pueden hacer click en las pestanas "Faltan vacunar", "Vacunados" o "Historial" para consultar el estado sanitario.
+
+4. VENTAS POR LOTE E HISTORIAL (PUESTERO Y ADMINISTRADOR)
+- Haz click en la pestana o seccion "Ventas".
+- En la tabla de animales disponibles, haz click en la casilla de cada animal que quieras incluir en el lote de venta.
+- Ajusta el peso de venta y el precio en pesos si hace falta. El sistema calcula el total en pesos y dolares automaticamente.
+- Completa la fecha de venta (no futura), el nombre del comprador y su documento si corresponde.
+- Haz click en "Confirmar Venta". Los animales vendidos dejan de figurar como disponibles.
+- En la parte inferior, haz click sobre un dia del historial para ver el detalle de los animales vendidos en esa fecha.
+
+5. TRABAJO SIN INTERNET Y SINCRONIZACION
+- En el programa de escritorio puedes cargar animales, vacunaciones y ventas aunque no haya internet; todo queda guardado en la computadora.
+- Al volver la conexion, el programa sube los cambios pendientes y descarga las novedades del servidor de forma automatica.
+- Si quieres forzar la actualizacion en cualquier momento, haz click en "Sincronizar ahora".
+
+6. CIERRE DE SESION
+- Al terminar, haz click en "Cerrar sesion" para salir de tu cuenta.
