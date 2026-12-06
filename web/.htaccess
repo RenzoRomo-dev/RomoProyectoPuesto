@@ -1,0 +1,43 @@
+# =====================================================================
+#  Configuración Apache (.htaccess) — Proyecto Puesto (Web PHP)
+#  Optimizado para Apache2 + BIND en Lubuntu (servidor local instituto)
+# =====================================================================
+
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Preservar el header Authorization para la API REST (ApiToken)
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+    # Bloquear acceso directo a carpetas internas o sensibles
+    RewriteRule ^(\.git|\.runtime|deploy)/ - [F,L]
+</IfModule>
+
+# Impedir lectura HTTP de archivos de configuración, credenciales o scripts
+<FilesMatch "^(\.env(\..*)?|\.htaccess|Dockerfile|.*\.sql|.*\.md|.*\.sh)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Caché eficiente para archivos estáticos locales (Bootstrap CSS/JS)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 30 days"
+    ExpiresByType application/javascript "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+</IfModule>

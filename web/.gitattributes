@@ -1,0 +1,15 @@
+# Normaliza los saltos de línea: en el repositorio siempre LF,
+# así PHP (servidor Linux) y Java no tienen diferencias falsas en los diffs.
+* text=auto eol=lf
+
+# Scripts de Windows necesitan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binarios: nunca tocar
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+*.pdf binary
+*.db  binary
