@@ -1,0 +1,46 @@
+# =====================================================================
+#  .gitignore - Proyecto Puesto (monorepo: web PHP + escritorio Java)
+# =====================================================================
+
+# ---- Secretos y configuración local (NUNCA subir credenciales) ----
+.env
+*.env
+!.env.example
+config.local.php
+config.properties
+!config.example.properties
+
+# ---- PHP ----
+/web/vendor/
+/web/logs/
+*.log
+
+# ---- Java (Maven / IDEs / Runtime oculto) ----
+.runtime/
+/desktop/target/
+/desktop/out/
+/desktop/build/
+*.class
+*.jar
+!/desktop/lib/*.jar
+.idea/
+*.iml
+.vscode/
+nbproject/
+nbbuild/
+dist/
+
+# ---- Base local SQLite del Puesto (se genera en cada PC) ----
+*.db
+*.sqlite
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---- Material de la cursada (no es código del proyecto) ----
+*.pdf
+
+# ---- Sistema operativo ----
+Thumbs.db
+desktop.ini
+.DS_Store
