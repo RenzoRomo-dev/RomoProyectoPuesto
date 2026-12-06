@@ -1,0 +1,31 @@
+# Secretos y configuracion local (NUNCA subir)
+.env
+*.env
+!.env.example
+.runtime/
+*.db
+*.sqlite
+*.db-wal
+*.db-shm
+
+# Java compilados / IDE
+out/
+target/
+build/
+*.class
+*.jar
+.idea/
+*.iml
+.vscode/
+
+# PHP
+vendor/
+*.log
+dist/
+
+# Material externo / SO
+*.pdf
+!docs/DOCUMENTACION_PROYECTO.pdf
+Thumbs.db
+desktop.ini
+.DS_Store
