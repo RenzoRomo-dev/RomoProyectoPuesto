@@ -232,7 +232,7 @@ public final class PuestoDao {
             "SELECT a.*, " +
             "       e.nombre        AS especie_nombre, " +
             "       e.requiere_peso AS especie_requiere_peso, " +
-            "       CASE WHEN").append(exprVacunaVigente).append(
+            "       CASE WHEN ").append(exprVacunaVigente).append(
             "      THEN 1 ELSE 0 END AS tiene_vacuna_vigente, " +
             "      (SELECT v2.vacuna FROM vacunaciones v2 " +
             "        WHERE v2.animal_id = a.id AND v2.deleted_at IS NULL " +
@@ -936,8 +936,8 @@ public final class PuestoDao {
             "    WHERE v.deleted_at IS NULL " +
             "    GROUP BY substr(v.fecha, 1, 10), e.nombre " +
             ") AS por_especie " +
-            "WHERE 1=1" + filtroCaravana +
-            "GROUP BY por_especie.fecha_dia " +
+            "WHERE 1=1 " + filtroCaravana +
+            " GROUP BY por_especie.fecha_dia " +
             "ORDER BY por_especie.fecha_dia DESC";
 
         try (PreparedStatement ps = ConexionSqlite.getConexion().prepareStatement(sql)) {
